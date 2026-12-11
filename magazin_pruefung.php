@@ -82,7 +82,7 @@ try {
         $st->bind_param('i', $artikelId); $st->execute();
         $artikel = $st->get_result()->fetch_assoc();
         if (!$artikel) { error_page(404, 'Nicht gefunden', 'Diesen Artikel gibt es nicht.', 'zeitschriften.php', 'Zu den Zeitschriften'); }
-        $st = $conn->prepare('SELECT sa.`SammlungID`, sa.`Status`, sa.`Trefferwert`, S.`Bezeichnung`, K.`Kategorie` AS KategorieName
+        $st = $conn->prepare('SELECT sa.`SammlungID`, sa.`Status`, sa.`Trefferwert`, S.`Bezeichnung`, S.`Jahr`, S.`Seriennummer`, K.`Kategorie` AS KategorieName
                                 FROM `Sammlung_Artikel` sa JOIN `Sammlung` S ON S.`ID` = sa.`SammlungID` LEFT JOIN `Kategorie` K ON K.`ID` = S.`Kategorie`
                                WHERE sa.`ArtikelID` = ? ORDER BY sa.`Status`, S.`Bezeichnung`');
         $st->bind_param('i', $artikelId); $st->execute();
@@ -104,7 +104,7 @@ try {
         $pages = max(1, (int)ceil($total / PRUEFUNG_PRO_SEITE));
         $page  = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
         $st = $conn->prepare("SELECT sa.`SammlungID`, sa.`ArtikelID`, sa.`Trefferwert`, a.`Magazin`, a.`Titel`, a.`Rubrik`, a.`Typ`, a.`Plattform`, a.`Ausgabe`, a.`NurPruefung`,
-                                     S.`Bezeichnung`, K.`Kategorie` AS KategorieName
+                                     S.`Bezeichnung`, S.`Jahr`, S.`Seriennummer`, K.`Kategorie` AS KategorieName
                               $from ORDER BY sa.`Trefferwert` DESC, a.`Titel`, a.`ID` LIMIT " . PRUEFUNG_PRO_SEITE . ' OFFSET ' . (($page - 1) * PRUEFUNG_PRO_SEITE));
         $st->bind_param($types, ...$args); $st->execute();
         $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -114,6 +114,16 @@ try {
     $fehler = true;
 }
 $listParams = $_GET; unset($listParams['page']);
+
+/** Zeile unter dem Namen eines Sammlungseintrags: Kategorie, Jahr, Seriennummer und ID (damit gleich benannte Einträge unterscheidbar sind). */
+function pruef_objekt_info(array $r): string {
+    $teile = [];
+    if (trim((string)($r['KategorieName'] ?? '')) !== '') $teile[] = (string)$r['KategorieName'];
+    if ((int)($r['Jahr'] ?? 0) > 0) $teile[] = (string)(int)$r['Jahr'];
+    if (trim((string)($r['Seriennummer'] ?? '')) !== '') $teile[] = 'SN: ' . trim((string)$r['Seriennummer']);
+    $teile[] = '#' . (int)$r['SammlungID'];
+    return htmlspecialchars(implode(' · ', $teile), ENT_QUOTES, 'UTF-8');
+}
 
 /** Knopf einer Entscheidung (Formular je Knopf, POST mit CSRF). */
 function pruef_knopf(string $wert, string $text, string $icon, string $klasse, string $back): string {
@@ -160,7 +170,7 @@ function pruef_knopf(string $wert, string $text, string $icon, string $klasse, s
           <tbody>
           <?php foreach ($verknuepft as $v): $sid = (int)$v['SammlungID']; ?>
             <tr>
-              <td class="c-titel"><a href="view.php?id=<?= $sid ?>"><?= $e($v['Bezeichnung']) ?></a><span class="zs-meta"><?= $e($v['KategorieName']) ?></span></td>
+              <td class="c-titel"><a href="view.php?id=<?= $sid ?>"><?= $e($v['Bezeichnung']) ?></a><span class="zs-meta"><?= pruef_objekt_info($v) ?></span></td>
               <td class="c-rubrik"><?= $e(MAGAZIN_STATUS[$v['Status']] ?? $v['Status']) ?> <span class="zp-wert"><?= (int)$v['Trefferwert'] ?> %</span></td>
               <td class="c-slg">
                 <?php if ($v['Status'] !== 'bestaetigt') echo pruef_knopf('bestaetigt:' . $sid . ':' . $artikelId, 'Bestätigen', 'check', 'save', $self); ?>
@@ -244,7 +254,7 @@ function pruef_knopf(string $wert, string $text, string $icon, string $klasse, s
             <a href="magazin_pruefung.php?artikel=<?= $aid ?>"><?= $e($r['Titel']) ?></a>
             <span class="zs-meta"><?= $e(MAGAZINE[$r['Magazin']] ?? $r['Magazin']) ?> <?= $e(magazin_ausgabe_label($r['Magazin'], $r['Ausgabe'])) ?> · <?= $e($r['Rubrik']) ?> · <?= $e(MAGAZIN_TYPEN[$r['Typ']] ?? $r['Typ']) ?><?= $r['Plattform'] ? ' · ' . $e($r['Plattform']) : '' ?><?= (int)$r['NurPruefung'] === 1 ? ' · Serie/Sammelartikel' : '' ?></span>
           </td>
-          <td class="c-rubrik"><a href="view.php?id=<?= $sid ?>"><?= $e($r['Bezeichnung']) ?></a><span class="zs-meta"><?= $e($r['KategorieName']) ?></span></td>
+          <td class="c-rubrik"><a href="view.php?id=<?= $sid ?>"><?= $e($r['Bezeichnung']) ?></a><span class="zs-meta"><?= pruef_objekt_info($r) ?></span></td>
           <td class="c-seite"><span class="zp-wert"><?= (int)$r['Trefferwert'] ?> %</span></td>
           <td class="c-slg">
             <?php if ($status !== 'bestaetigt') echo pruef_knopf('bestaetigt:' . $sid . ':' . $aid, 'Bestätigen', 'check', 'save', $self); ?>
