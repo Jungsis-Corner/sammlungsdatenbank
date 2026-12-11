@@ -67,11 +67,12 @@ INSERT IGNORE INTO `schema_migrations` (`Dateiname`) VALUES ('2026-12-11_01_maga
 -- ---------------------------------------------------------------------------
 -- Kontrolle (erwartet: 3 Tabellen, Migration eingetragen)
 -- ---------------------------------------------------------------------------
+-- Zwei getrennte Abfragen (eine UNION aus information_schema und einer normalen Tabelle scheitert auf dem Strato-Server).
 SELECT 'Tabellen angelegt' AS Pruefung, COUNT(*) AS Anzahl, IF(COUNT(*) = 3, 'OK', 'FEHLER') AS Ergebnis
   FROM information_schema.TABLES
- WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('Magazin_Artikel', 'Sammlung_Artikel', 'Magazin_Heft')
-UNION ALL
-SELECT 'Migration eingetragen', COUNT(*), IF(COUNT(*) = 1, 'OK', 'FEHLER')
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('Magazin_Artikel', 'Sammlung_Artikel', 'Magazin_Heft');
+
+SELECT 'Migration eingetragen' AS Pruefung, COUNT(*) AS Anzahl, IF(COUNT(*) = 1, 'OK', 'FEHLER') AS Ergebnis
   FROM `schema_migrations` WHERE `Dateiname` = '2026-12-11_01_magazin_artikel.sql';
 
 -- ---------------------------------------------------------------------------
