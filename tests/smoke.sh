@@ -107,7 +107,7 @@ check() {
 ADMIN_SEITEN=(
   "index.php" "index.php?page=2" "index.php?sort=Jahr&dir=desc" "index.php?pp=50" "index.php?q=a"
   "view.php?id=$ID1" "view.php?id=$ID2" "edit.php?id=$ID1" "edit.php"
-  "einkauf.php" "einkauf_edit.php" "statistik.php" "export.php" "einstellungen.php" "bildpruefung.php"
+  "einkauf.php" "einkauf_edit.php" "zeitschriften.php" "magazin_pruefung.php" "statistik.php" "export.php" "einstellungen.php" "bildpruefung.php"
   "manage_kategorie.php" "manage_hersteller.php" "manage_publisher.php" "manage_material.php" "manage_standort.php"
   "manage_box.php" "manage_verkaeufer.php" "manage_zustand.php" "manage_verpackung.php" "manage_datentraeger.php"
   "logview.php" "offline.php" "manifest.php"
@@ -118,7 +118,7 @@ check "$J" "404.php" "$B/404.php" 404
 check "$TMP/jar_leer" "Anmeldeseite" "$B/login.php"
 
 # Seiten, die nur Admins sehen: Gast bekommt 403
-for p in einstellungen.php bildpruefung.php manage_hersteller.php manage_kategorie.php einkauf_edit.php logview.php; do
+for p in einstellungen.php bildpruefung.php zeitschriften.php magazin_pruefung.php manage_hersteller.php manage_kategorie.php einkauf_edit.php logview.php; do
   check "$G" "Gast $p" "$B/$p" 403
 done
 # Gast sieht Liste, Detail, Statistik
@@ -155,6 +155,16 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -F "csrf=x" "$B/bild_upload.php");
 code=$(curl -s -b "$G" -o /dev/null -w "%{http_code}" "$B/api_medien.php");                       [ "$code" = "403" ] && ok || bad "api_medien.php als Gast: HTTP $code (erwartet 403)"
 code=$(curl -s -o /dev/null -w "%{http_code}" "$B/api_medien.php");                               [ "$code" = "403" ] && ok || bad "api_medien.php ohne Anmeldung: HTTP $code (erwartet 403)"
 code=$(curl -s -b "$J" -o /dev/null -w "%{http_code}" "$B/api_medien.php");                       case "$code" in 200|404) ok;; *) bad "api_medien.php als Admin: HTTP $code";; esac
+
+# ---------- Zeitschriftenindex (nur Admin): Suche, Filter, Prüfseite, POST nur mit Token ----------
+for p in "zeitschriften.php?q=mario" "zeitschriften.php?magazin=return&typ=spiel&treffer=ja&sort=titel&dir=asc" "zeitschriften.php?page=2" "magazin_pruefung.php?status=automatisch" "magazin_pruefung.php?status=vorschlag&magazin=return&q=a"; do
+  check "$J" "Zeitschriften $p" "$B/$p"
+done
+code=$(curl -s -b "$J" -o /dev/null -w "%{http_code}" -d "action=abgleich" "$B/magazin_pruefung.php");              [ "$code" = "400" ] && ok || bad "magazin_pruefung.php POST ohne Token: HTTP $code (erwartet 400)"
+code=$(curl -s -b "$J" -o /dev/null -w "%{http_code}" -d "action=abgleich" -d "csrf=falsch" "$B/magazin_pruefung.php"); [ "$code" = "400" ] && ok || bad "magazin_pruefung.php POST mit falschem Token: HTTP $code (erwartet 400)"
+code=$(curl -s -b "$G" -o /dev/null -w "%{http_code}" -d "action=abgleich" "$B/magazin_pruefung.php");              [ "$code" = "403" ] && ok || bad "magazin_pruefung.php POST als Gast: HTTP $code (erwartet 403)"
+curl -s -b "$J" --get --data-urlencode 'q="><script>x</script>' "$B/zeitschriften.php" | grep -q '<script>x</script>' && bad "zeitschriften.php: Suchtext unmaskiert ausgegeben" || ok
+curl -s -b "$G" "$B/view.php?id=$ID1" | grep -q 'In Zeitschriften' && bad "view.php zeigt Gästen „In Zeitschriften“" || ok
 
 # ---------- Filter-Seiten (Auszug, die vollständige Prüfung steht in tests/filter_check.sh) ----------
 for p in "index.php?filter=spiel" "index.php?verkauf=1" "index.php?standort=1" "index.php?box=1" "index.php?material=1"; do

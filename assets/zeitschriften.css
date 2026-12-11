@@ -1,0 +1,42 @@
+/* =========================================================
+   zeitschriften.css – Zeitschriftenartikel (zeitschriften.php) und Prüfseite (magazin_pruefung.php)
+   Ergänzt einkauf.css (Filterbox, Chips, Sortierauswahl) und verwaltung.css. Tokens aus base.css.
+     ab 900 px   Tabelle
+     darunter    Kartenliste
+   ========================================================= */
+table.zs-tabelle{ width:100%; border-collapse:collapse; background:var(--surface); }
+.zs-tabelle th, .zs-tabelle td{ padding:var(--s2) var(--s3); text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+.zs-tabelle thead th{ background:var(--surface-2); font-size:var(--fs-sm); white-space:nowrap; }
+.zs-tabelle thead th a{ color:var(--text); text-decoration:none; }
+.zs-tabelle td.c-titel{ font-weight:600; overflow-wrap:anywhere; }
+.zs-tabelle td.c-heft, .zs-tabelle td.c-seite{ white-space:nowrap; }
+.zs-meta{ display:block; font-weight:400; font-size:var(--fs-sm); color:var(--muted); }
+.zs-mag{ font-weight:600; }
+a.zs-heft{ display:block; font-size:var(--fs-sm); }
+a.zs-heft .ico, .zs-tabelle td.c-slg a .ico{ width:14px; height:14px; margin:0 2px 0 0; }
+.zs-tabelle td.c-slg a, a.zs-zu{ font-weight:600; }
+.zs-tabelle tr.leer td{ border-bottom:0; }
+
+/* Prüfseite */
+.zp-aktion{ display:inline; margin:0; }
+.zp-aktion + .zp-aktion{ margin-left:var(--s1); }
+.zp-wert{ font-variant-numeric:tabular-nums; color:var(--muted); font-size:var(--fs-sm); }
+.zp-zahlen{ list-style:none; margin:0 0 var(--s4); padding:0; display:flex; flex-wrap:wrap; gap:var(--s2); }
+.zp-zahlen li{ padding:var(--s1) var(--s3); border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); font-size:var(--fs-sm); }
+.zp-zahlen a{ text-decoration:none; font-weight:600; }
+.zp-zuordnen{ display:grid; gap:var(--s3); grid-template-columns:minmax(0,1fr); max-width:36rem; }
+.zp-zuordnen .ta-wrap{ position:relative; display:block; }
+
+@media (max-width:899px){
+  .zs-tabelle thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .zs-tabelle, .zs-tabelle tbody{ display:block; }
+  .zs-tabelle tr{ display:grid; grid-template-columns:minmax(0,1fr); gap:2px; padding:var(--s3); margin:0 0 var(--s2); background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); }
+  .zs-tabelle td{ display:block; padding:0; border:0; }
+  .zs-tabelle td.c-titel{ font-size:var(--fs-base); }
+  .zs-tabelle td.c-rubrik, .zs-tabelle td.c-autor, .zs-tabelle td.c-seite{ color:var(--muted); font-size:var(--fs-sm); }
+  .zs-tabelle td.c-seite:not(:empty)::before{ content:"Seite "; }
+  .zs-tabelle td.c-autor:not(:empty)::before{ content:"Autor: "; }
+  .zs-tabelle td.c-slg{ margin-top:var(--s2); }
+  .zs-tabelle td.c-slg:empty, .zs-tabelle td.c-rubrik:empty, .zs-tabelle td.c-seite:empty, .zs-tabelle td.c-autor:empty{ display:none; }
+  .zs-tabelle tr.leer{ display:block; }
+}

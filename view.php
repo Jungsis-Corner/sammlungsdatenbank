@@ -12,6 +12,7 @@ require_once __DIR__ . '/inc_security.php';
 require_once __DIR__ . '/inc_format.php';
 require_once __DIR__ . '/inc_image.php';
 require_once __DIR__ . '/inc_filter.php';
+require_once __DIR__ . '/inc_magazin.php';
 if (!function_exists('is_guest')) { function is_guest(): bool { return isset($_SESSION['role']) && $_SESSION['role'] === 'guest'; } }
 if (!function_exists('is_admin')) { function is_admin(): bool { return isset($_SESSION['role']) && $_SESSION['role'] === 'admin'; } }
 $is_guest = is_guest();
@@ -260,6 +261,16 @@ $navOpt = [
     'is_guest' => $is_guest, 'is_admin' => is_admin(), 'museum' => $isMuseum,
     'export' => (!$isMuseum && (!$is_guest || guest_export_allowed())), 'params' => $params,
 ];
+// ---- Zeitschriften (nur Admin, nicht im Museum-Modus): Artikel zu diesem Eintrag und, falls er selbst ein Heft ist, dessen Inhalt ----
+$zeitschriften = []; $heftInhalt = [];
+if (is_admin() && !$isMuseum) {
+    try {
+        $zeitschriften = magazin_artikel_fuer_objekt($conn, (int)$id);
+        $heftInhalt    = magazin_heft_inhalt($conn, (int)$id);
+    } catch (mysqli_sql_exception $ex) {
+        error_log('view.php: Zeitschriftenindex nicht lesbar (Migration eingespielt?)');
+    }
+}
 $selfHref  = link_to_view($params, (int)$id);
 $firstHref = $first_id ? link_to_view($params, (int)$first_id) : $selfHref;
 $prevHref  = $prev_id  ? link_to_view($params, (int)$prev_id)  : $selfHref;
@@ -290,7 +301,7 @@ $hatBild = (bool)image_parse($bild);
 <title><?= $e($pageTitle) ?></title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
-<link rel="stylesheet" href="/sammlung/assets/detail.css?v=3">
+<link rel="stylesheet" href="/sammlung/assets/detail.css?v=4">
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
 <link rel="stylesheet" href="/sammlung/assets/print.css?v=2" media="print">
 <script src="/sammlung/assets/detail.js?v=2" defer></script>
@@ -454,6 +465,43 @@ tr_meta('Link zu YouTube', $ytHtml, true);
         </div>
       </section>
       <?php endif; ?>
+
+      <?php if ($zeitschriften): ?>
+      <section class="dgruppe zeitschriften" aria-labelledby="zsTitel">
+        <h2 id="zsTitel">In Zeitschriften</h2>
+        <ul class="zs-liste">
+          <?php foreach ($zeitschriften as $za):
+              $heftId = (int)($za['HeftSammlungID'] ?? 0);
+              $bestell = $heftId === 0 ? magazin_link_sicher($za['Bestelllink'] ?? null) : '';
+              $stelle = magazin_ausgabe_label((string)$za['Magazin'], (string)$za['Ausgabe'])
+                      . (trim((string)($za['Startseite'] ?? '')) !== '' && (string)$za['Startseite'] !== '0' ? ', Seite ' . $za['Startseite'] : ''); ?>
+            <li>
+              <span class="zs-titel"><?= $e($za['Titel']) ?></span>
+              <span class="zs-info"><?= $e(MAGAZINE[$za['Magazin']] ?? $za['Magazin']) ?> <?= $e($stelle) ?> · <?= $e($za['Rubrik']) ?></span>
+              <?php if ($heftId > 0 && $heftId !== (int)$id): ?>
+                <a class="zs-link" href="view.php?id=<?= $heftId ?>"><?= icon('book') ?> Heft in der Sammlung</a>
+              <?php elseif ($bestell !== ''): ?>
+                <a class="zs-link" href="<?= $e($bestell) ?>" target="_blank" rel="noopener noreferrer"><?= icon('cart') ?> Heft bestellen</a>
+              <?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+      <?php endif; ?>
+
+      <?php foreach ($heftInhalt as $hi): ?>
+      <section class="dgruppe zeitschriften" aria-labelledby="hiTitel<?= $e(md5($hi['Magazin'] . $hi['Ausgabe'])) ?>">
+        <h2 id="hiTitel<?= $e(md5($hi['Magazin'] . $hi['Ausgabe'])) ?>">Inhalt dieses Hefts: <?= $e(MAGAZINE[$hi['Magazin']] ?? $hi['Magazin']) ?> <?= $e(magazin_ausgabe_label($hi['Magazin'], $hi['Ausgabe'])) ?></h2>
+        <ul class="zs-liste">
+          <?php foreach ($hi['artikel'] as $ha): ?>
+            <li>
+              <span class="zs-titel"><?= $e($ha['Titel']) ?></span>
+              <span class="zs-info"><?= $e($ha['Rubrik']) ?><?= trim((string)($ha['Startseite'] ?? '')) !== '' && (string)$ha['Startseite'] !== '0' ? ' · Seite ' . $e($ha['Startseite']) : '' ?></span>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+      <?php endforeach; ?>
     </div>
   </article>
 </main>

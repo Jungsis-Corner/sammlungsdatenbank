@@ -52,6 +52,14 @@ a.chip-d:hover{ background:var(--neutral-hover); }
 }
 .verwandt{ margin-top:var(--s4); }
 .verwandt-liste{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--s2); padding:var(--s3) var(--s4); }
+.zeitschriften{ margin-top:var(--s4); }
+.zs-liste{ list-style:none; margin:0; padding:var(--s2) var(--s4); }
+.zs-liste li{ display:grid; gap:2px; padding:var(--s2) 0; border-bottom:1px solid var(--border); }
+.zs-liste li:last-child{ border-bottom:0; }
+.zs-titel{ font-weight:600; overflow-wrap:anywhere; }
+.zs-info{ font-size:var(--fs-sm); color:var(--muted); }
+.zs-liste a.zs-link{ display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); font-weight:600; }
+@media (hover:hover) and (pointer:fine){ .zs-liste a.zs-link{ min-height:0; } }
 .verwandt-liste .btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:var(--r-sm); text-decoration:none; font-weight:600; }
 
 /* ---------- Bild groß (Lightbox) ---------- */

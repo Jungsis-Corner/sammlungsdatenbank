@@ -2,7 +2,7 @@
 /**
  * Navigation der Anwendung (Phase 5b, Rollout 3).
  *
- *   nav_links($o)        Menüpunkte als Array [['label','href','icon'], …] (Statistik, Export, Einstellungen, Abmelden, …)
+ *   nav_links($o)        Menüpunkte als Array [['label','href','icon'], …] (Statistik, Zeitschriften [nur Admin], Export, Einstellungen, Abmelden, …)
  *   nav_appnav($o)       <nav> der oberen Leiste (ab 600 px sichtbar)
  *   nav_bottom($o)       untere Leiste auf dem iPhone (unter 600 px) mit „Mehr“-Dialog
  *
@@ -19,6 +19,9 @@ function nav_links(array $o): array {
         return $items;
     }
     $items[] = ['label' => 'Statistik', 'href' => 'statistik.php', 'icon' => 'stats'];
+    if (!empty($o['is_admin'])) {
+        $items[] = ['label' => 'Zeitschriften', 'href' => 'zeitschriften.php', 'icon' => 'book'];
+    }
     if (!empty($o['export'])) {
         $items[] = ['label' => 'Excel-Export', 'href' => 'export.php?' . http_build_query($o['params'] ?? []), 'icon' => 'export'];
     }

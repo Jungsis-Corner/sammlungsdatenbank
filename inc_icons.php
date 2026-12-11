@@ -41,6 +41,7 @@ const ICON_PATHS = [
     'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
     'chevron-up'   => '<path d="m6 15 6-6 6 6"/>',
     'tag'      => '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    'book'     => '<path d="M12 7c-1.5-1.5-4-2-8-2v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2V5c-4 0-6.5.5-8 2zM12 7v13"/>',
     'cart'     => '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>',
 ];
 

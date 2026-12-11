@@ -26,6 +26,7 @@ $gruppen = [
     'Werkzeuge' => [
         ['Einkäufe',    'Bestellungen und Lieferungen',         'einkauf.php',       'cart'],
         ['Bildprüfung', 'Fehlende und zu große Bilder',         'bildpruefung.php',  'image'],
+        ['Zeitschriften', 'Artikelindex, Abgleich und Prüfung', 'magazin_pruefung.php', 'book'],
         ['Protokoll',   'Fehlerlog des Servers',                'logview.php',       'file'],
     ],
 ];
