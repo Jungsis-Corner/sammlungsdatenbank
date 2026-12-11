@@ -61,4 +61,13 @@ UNION ALL SELECT 'Bilder mit Rückwärtsstrich oder ../ im Pfad', COUNT(*), '0',
 UNION ALL SELECT 'Tabellen mit anderer Collation als utf8mb4_general_ci', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_COLLATION <> 'utf8mb4_general_ci'
 UNION ALL SELECT 'Fremdschlüssel von Sammlung (erwartet 11)', COUNT(*), '11', IF(COUNT(*)=11,'OK','FEHLER') FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='Sammlung'
 UNION ALL SELECT 'Eingespielte Migrationen (Info)', COUNT(*), '', 'Info' FROM schema_migrations
+
+-- Zeitschriftenindex (ab Migration 2026-12-11_01; davor schlägt diese Datei an dieser Stelle fehl)
+UNION ALL SELECT 'Info: Zeitschriftenartikel', COUNT(*), '', 'Info' FROM Magazin_Artikel
+UNION ALL SELECT 'Info: Verknüpfungen (automatisch + bestätigt)', COUNT(*), '', 'Info' FROM Sammlung_Artikel WHERE Status IN ('automatisch','bestaetigt')
+UNION ALL SELECT 'Info: offene Vorschläge', COUNT(*), '', 'Info' FROM Sammlung_Artikel WHERE Status = 'vorschlag'
+UNION ALL SELECT 'Sammlung_Artikel: verwaiste Verweise', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Sammlung_Artikel sa LEFT JOIN Sammlung s ON s.ID=sa.SammlungID LEFT JOIN Magazin_Artikel a ON a.ID=sa.ArtikelID WHERE s.ID IS NULL OR a.ID IS NULL
+UNION ALL SELECT 'Magazin_Heft: verwaiste Verweise', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Magazin_Heft h LEFT JOIN Sammlung s ON s.ID=h.SammlungID WHERE h.SammlungID IS NOT NULL AND s.ID IS NULL
+UNION ALL SELECT 'Magazin_Artikel: Artikel ohne Vergleichstitel (Abgleich nötig)', COUNT(*), '0', IF(COUNT(*)=0,'OK','Info') FROM Magazin_Artikel WHERE TitelNorm = '' AND Typ <> 'sonstiges'
+UNION ALL SELECT 'Magazin_Artikel: Ausgaben ohne Eintrag in Magazin_Heft (Abgleich nötig)', COUNT(*), '0', IF(COUNT(*)=0,'OK','Info') FROM (SELECT DISTINCT a.Magazin, a.Ausgabe FROM Magazin_Artikel a LEFT JOIN Magazin_Heft h ON h.Magazin=a.Magazin AND h.Ausgabe=a.Ausgabe WHERE h.ID IS NULL) t
 ;

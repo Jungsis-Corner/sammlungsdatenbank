@@ -54,3 +54,9 @@ medien/*
 
 # --- PHPUnit-Programmdatei (wird nicht eingecheckt, siehe tests/README.md) ---
 tests/tools/
+
+# --- Zeitschriftenindizes (Abo-Inhalt / Fan-Archiv, nicht öffentlich, siehe Plan Zeitschriften) ---
+Artikelindex*
+RETURN_ARCHIV*
+Plan RetroGamer*
+*:Zone.Identifier

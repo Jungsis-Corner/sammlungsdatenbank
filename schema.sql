@@ -296,6 +296,58 @@ ALTER TABLE `Zustand`
   MODIFY `ID` int NOT NULL AUTO_INCREMENT;
 
 -- --------------------------------------------------------
+-- Tabellen: Magazin_Artikel, Sammlung_Artikel, Magazin_Heft (Zeitschriftenindex, ohne Daten)
+-- --------------------------------------------------------
+CREATE TABLE `Magazin_Artikel` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Magazin` enum('retrogamer','return') NOT NULL,
+  `Titel` varchar(255) NOT NULL,
+  `TitelNorm` varchar(255) NOT NULL DEFAULT '',
+  `Plattform` varchar(60) DEFAULT NULL COMMENT 'RETURN: System aus der Klammer hinter dem Titel',
+  `Rubrik` varchar(80) NOT NULL,
+  `RubrikOriginal` varchar(80) NOT NULL,
+  `Typ` enum('spiel','hardware','sonstiges','offen') NOT NULL DEFAULT 'offen',
+  `Ausgabe` varchar(20) NOT NULL,
+  `AusgabeSort` int NOT NULL DEFAULT 0,
+  `Startseite` varchar(12) DEFAULT NULL,
+  `Seiten` varchar(12) DEFAULT NULL,
+  `Autor` varchar(10) DEFAULT NULL,
+  `Bestelllink` varchar(255) DEFAULT NULL,
+  `NurPruefung` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Serie, Sammelartikel, Firmenportrait: nie automatisch verknüpfen',
+  `Schluessel` char(40) NOT NULL,
+  `Importiert_am` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_magazin_artikel_schluessel` (`Schluessel`),
+  KEY `idx_magazin_artikel_norm` (`TitelNorm`),
+  KEY `idx_magazin_artikel_ausgabe` (`Magazin`, `AusgabeSort`),
+  KEY `idx_magazin_artikel_typ` (`Typ`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `Sammlung_Artikel` (
+  `SammlungID` int NOT NULL,
+  `ArtikelID` int NOT NULL,
+  `Status` enum('automatisch','vorschlag','bestaetigt','abgelehnt') NOT NULL DEFAULT 'vorschlag',
+  `Trefferwert` tinyint unsigned NOT NULL DEFAULT 0,
+  `Geaendert_am` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`SammlungID`, `ArtikelID`),
+  KEY `idx_sammlung_artikel_artikel` (`ArtikelID`),
+  KEY `idx_sammlung_artikel_status` (`Status`),
+  CONSTRAINT `fk_sammlung_artikel_sammlung` FOREIGN KEY (`SammlungID`) REFERENCES `Sammlung` (`ID`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_sammlung_artikel_artikel` FOREIGN KEY (`ArtikelID`) REFERENCES `Magazin_Artikel` (`ID`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `Magazin_Heft` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Magazin` enum('retrogamer','return') NOT NULL,
+  `Ausgabe` varchar(20) NOT NULL,
+  `SammlungID` int DEFAULT NULL COMMENT 'Das Heft in der Sammlung (leer = nicht vorhanden)',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_magazin_heft` (`Magazin`, `Ausgabe`),
+  KEY `idx_magazin_heft_sammlung` (`SammlungID`),
+  CONSTRAINT `fk_magazin_heft_sammlung` FOREIGN KEY (`SammlungID`) REFERENCES `Sammlung` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
 -- Tabelle: schema_migrations (welche Migrationen sind eingespielt)
 -- --------------------------------------------------------
 CREATE TABLE `schema_migrations` (
@@ -341,6 +393,7 @@ INSERT INTO `schema_migrations` (`Dateiname`) VALUES
   ('2026-10-13_06_geld.sql'),
   ('2026-10-13_07_fremdschluessel.sql'),
   ('2026-10-13_08_kategorie_hierarchie.sql'),
-  ('2026-10-14_01_bild_pfade.sql');
+  ('2026-10-14_01_bild_pfade.sql'),
+  ('2026-12-11_01_magazin_artikel.sql');
 
 SET FOREIGN_KEY_CHECKS=1;
