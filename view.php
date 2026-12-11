@@ -474,7 +474,7 @@ tr_meta('Link zu YouTube', $ytHtml, true);
               $heftId = (int)($za['HeftSammlungID'] ?? 0);
               $bestell = $heftId === 0 ? magazin_link_sicher($za['Bestelllink'] ?? null) : '';
               $stelle = magazin_ausgabe_label((string)$za['Magazin'], (string)$za['Ausgabe'])
-                      . (trim((string)($za['Startseite'] ?? '')) !== '' && (string)$za['Startseite'] !== '0' ? ', Seite ' . $za['Startseite'] : ''); ?>
+                      . (trim((string)($za['Startseite'] ?? '')) !== '' && (string)$za['Startseite'] !== '0' ? ', ' . (str_contains((string)$za['Startseite'], ',') ? 'Seiten ' : 'Seite ') . $za['Startseite'] : ''); ?>
             <li>
               <span class="zs-titel"><?= $e($za['Titel']) ?></span>
               <span class="zs-info"><?= $e(MAGAZINE[$za['Magazin']] ?? $za['Magazin']) ?> <?= $e($stelle) ?> · <?= $e($za['Rubrik']) ?></span>
@@ -496,7 +496,7 @@ tr_meta('Link zu YouTube', $ytHtml, true);
           <?php foreach ($hi['artikel'] as $ha): ?>
             <li>
               <span class="zs-titel"><?= $e($ha['Titel']) ?></span>
-              <span class="zs-info"><?= $e($ha['Rubrik']) ?><?= trim((string)($ha['Startseite'] ?? '')) !== '' && (string)$ha['Startseite'] !== '0' ? ' · Seite ' . $e($ha['Startseite']) : '' ?></span>
+              <span class="zs-info"><?= $e($ha['Rubrik']) ?><?= trim((string)($ha['Startseite'] ?? '')) !== '' && (string)$ha['Startseite'] !== '0' ? ' · ' . (str_contains((string)$ha['Startseite'], ',') ? 'Seiten ' : 'Seite ') . $e($ha['Startseite']) : '' ?></span>
             </li>
           <?php endforeach; ?>
         </ul>
