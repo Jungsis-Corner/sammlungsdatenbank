@@ -30,7 +30,7 @@ Die Plandatei ist **nicht im Repo** (siehe Abschnitt 3) und muss auf dem Rechner
 | 3 bis 7 | nicht begonnen |
 
 Eingespielte Migrationen (Live): `0000_login_log`, `2026-10-13_01_login_versuche`, `_02_schema_migrations`, `_03_bereinigung`, `_04_typen`,
-`_05_lookup_unique`, `_06_geld`, `_07_fremdschluessel`, `_08_kategorie_hierarchie`, `2026-10-14_01_bild_pfade`. `schema.sql` bildet diesen Stand ab (geprüft: Struktur
+`_05_lookup_unique`, `_06_geld`, `_07_fremdschluessel`, `_08_kategorie_hierarchie`, `2026-10-14_01_bild_pfade`, `2026-12-11_01_magazin_artikel` (Zeitschriftenindex). `schema.sql` bildet diesen Stand ab (geprüft: Struktur
 identisch zu einer Datenbank aus Live-Dump plus allen Migrationen).
 
 Sicherungstabellen auf dem Server (bleiben bis D12): `bak_d3_*`, `bak_d6_geld`, `bak_d9_kategorie`, `bak_b2_bild`.
@@ -41,6 +41,7 @@ erledigten lokalen Branches gelöscht; auf GitHub gibt es die Branches `d3-…` 
 
 ## 3. Offene Punkte
 
+- **Zeitschriftenindex (Retro Gamer, RETURN)**, ausgerollt am 11.12.2026: Tabellen `Magazin_Artikel`, `Sammlung_Artikel`, `Magazin_Heft`; Seiten `zeitschriften.php` und `magazin_pruefung.php` (nur Admin), Abschnitt „In Zeitschriften“ in `view.php`. Die Artikeldaten sind Abo-Inhalt/Fan-Archiv und liegen nicht im Repo: Quelle sind die gespeicherte HTML-Seite des Heftindex und `RETURN_ARCHIV.xls` (beide lokal, ignoriert), `tools/magazin_import.py` erzeugt daraus `var/magazin_import.sql` (braucht `xlrd`). Neuer Stand der Quellen = Skript erneut laufen lassen, SQL einspielen, in der App „Abgleich starten“ (bestehende Entscheidungen bleiben). Offen/bewusst weggelassen: keine manuelle Heft-Zuordnung, das System in Klammern (RETURN) wird nur angezeigt, keine Tabelle `Magazin_Alias`. Die Vorschläge in `magazin_pruefung.php` arbeitet Jungsi selbst ab. Auf Strato liefert `information_schema.TABLES` mit `DATABASE()` 0 Zeilen; die entsprechenden Zeilen in `tests/db_checks.sql` können live falsch `FEHLER` melden.
 - **D12** (siehe Abschnitt 7): Altspalten und `bak_*`-Tabellen entfernen, erst nach Export durch Jungsi und mit Freigabe.
 - **Strikter SQL-Modus:** `edit.php` scheitert dort an `Einkaufsdatum = ''` (Altlast; das Duplizieren ohne Kosten speichert deshalb auch `0000-00-00`). Live nicht-strikt, daher kein Problem; bei einer Umstellung vorher beheben (`''` zu `NULL`).
 - **Dubletten** aus `docs/bestand/05_dubletten.csv` (17 Kandidaten, vor allem Hersteller) entscheidet Jungsi selbst mit der Zusammenführen-Funktion in den Pflegeseiten (E5, nichts automatisch).
