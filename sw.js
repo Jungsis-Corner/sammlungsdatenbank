@@ -1,11 +1,10 @@
-const CACHE_NAME = "sammlung-pwa-v12";
+const CACHE_NAME = "sammlung-pwa-v13";
 // Miniaturen (thumb.php) und lokale Bilder (medien/): eigener Cache mit Obergrenze, bleibt bei Updates bestehen
 const IMG_CACHE = "sammlung-img-v1";
 const IMG_CACHE_MAX = 200;
 
 // Nur wirklich statische Sachen cachen:
 const STATIC_ASSETS = [
-  "/sammlung/manifest.php",
   "/sammlung/icons/icon-192.png",
   "/sammlung/icons/icon-512.png",
   "/sammlung/icons/apple-touch-icon.png",
@@ -74,13 +73,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Assets: cache-first
+  // Nur Dateien aus assets/ und icons/ cache-first. Alles andere (api_lookup.php, api_medien.php, manifest.php, Export …)
+  // geht ohne Service Worker ins Netz: die Antworten ändern sich und hängen von der Anmeldung ab.
+  const isStatic = url.pathname.startsWith("/sammlung/assets/") || url.pathname.startsWith("/sammlung/icons/");
+  if (req.method !== "GET" || !isStatic) return;
+
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        // Nur erfolgreiche GETs cachen
-        if (req.method === "GET" && res.ok) {
+        if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
