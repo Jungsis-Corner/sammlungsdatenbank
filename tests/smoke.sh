@@ -40,7 +40,8 @@ pruefe_header() {   # pruefe_header <URL>
 pruefe_geschuetzt() {   # pruefe_geschuetzt <Basis-URL>
   local p code
   for p in schema.sql config.php config.example.php CLAUDE.md migrations/README.md migrations/2026-10-13_06_geld.sql \
-           cache/ .htaccess .gitignore php-error.log maintenance.flag var/ docs/uebergabe.md; do
+           cache/ .htaccess .gitignore php-error.log maintenance.flag var/ docs/uebergabe.md tools/magazin_import.py \
+           wp-config.php debug_session.php token_test.php logtest.php mini-finder.php phpinfo.php readme.txt RETURN_ARCHIV.xls; do
     code=$(curl -s -o /dev/null -w "%{http_code}" "$1/$p")
     case "$code" in 403|404) ok;; *) bad "$p liefert HTTP $code (erwartet 403/404)";; esac
   done
@@ -165,6 +166,28 @@ code=$(curl -s -b "$J" -o /dev/null -w "%{http_code}" -d "action=abgleich" -d "c
 code=$(curl -s -b "$G" -o /dev/null -w "%{http_code}" -d "action=abgleich" "$B/magazin_pruefung.php");              [ "$code" = "403" ] && ok || bad "magazin_pruefung.php POST als Gast: HTTP $code (erwartet 403)"
 curl -s -b "$J" --get --data-urlencode 'q="><script>x</script>' "$B/zeitschriften.php" | grep -q '<script>x</script>' && bad "zeitschriften.php: Suchtext unmaskiert ausgegeben" || ok
 curl -s -b "$G" "$B/view.php?id=$ID1" | grep -q 'In Zeitschriften' && bad "view.php zeigt Gästen „In Zeitschriften“" || ok
+
+# ---------- Einkauf: Vor/Zurück mit Status-Filter der Einkaufsliste ----------
+EK=$(curl -s -b "$J" "$B/einkauf.php" | grep -o 'einkauf_edit.php?id=[1-9][0-9]*' | head -1 | sed 's/.*=//')
+for s in offen geliefert; do
+  check "$J" "Einkauf bearbeiten, status=$s" "$B/einkauf_edit.php?id=${EK:-0}&back=einkauf.php%3Fstatus%3D$s"
+done
+
+# ---------- Bezeichnung ist Pflicht: Formular mit Meldung und Eingaben, nichts gespeichert ----------
+TOK=$(curl -s -b "$J" "$B/edit.php" | grep -o 'name="csrf" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+for a in save dup; do
+  code=$(curl -s -b "$J" -o "$O" -w "%{http_code}" --data-urlencode "csrf=$TOK" -d "action=$a" --data-urlencode "Bezeichnung=  " --data-urlencode "Seriennummer=SMOKE-$$" "$B/edit.php?id=0")
+  { [ "$code" = "200" ] && grep -q 'Bitte eine Bezeichnung eingeben' "$O" && grep -q "SMOKE-$$" "$O"; } && ok || bad "edit.php ($a) ohne Bezeichnung: HTTP $code oder Meldung/Eingaben fehlen"
+done
+
+# ---------- Gast: Filter und Sortierung nach ausgeblendeten Feldern wirken nicht ----------
+gast_liste() { curl -s -b "$G" "$B/index.php$1" | grep -o 'view.php?id=[0-9]*' | tr '\n' ' '; }
+alle=$(gast_liste "")
+[ -n "$alle" ] && ok || bad "Gast-Liste ist leer"
+for p in "?standort=1" "?box=1" "?sort=Wert&dir=desc" "?sort=Standort&dir=desc" "?sort=Box&dir=desc"; do
+  [ "$(gast_liste "$p")" = "$alle" ] && ok || bad "Gast index.php$p ändert die Liste"
+done
+curl -s -b "$G" "$B/index.php?standort=1" | grep -q 'Standort: ' && bad "Gast sieht den Namen des Standorts" || ok
 
 # ---------- Filter-Seiten (Auszug, die vollständige Prüfung steht in tests/filter_check.sh) ----------
 for p in "index.php?filter=spiel" "index.php?verkauf=1" "index.php?standort=1" "index.php?box=1" "index.php?material=1"; do
