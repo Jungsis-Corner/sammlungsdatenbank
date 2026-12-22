@@ -24,8 +24,9 @@ DirectoryIndex index.php
 
 # Versteckte Dateien (+ sensible Dateitypen) sperren
 # .sql/.md (Schema, Migrationen, README, CLAUDE.md), Backups und Vorlagen sind nie öffentlich.
+# .xls/.xlsx/.csv/.py, Artikelindex*.html und die Testskripte liegen nur lokal; gesperrt, falls sie versehentlich hochgeladen werden.
 # .json bleibt frei (museum/manifest.json).
-<FilesMatch "(^\.|\.(ini|log|sh|sql|md|bak|dist|orig|old|swp|flag)$|~$|^composer\.|package\.json$|yarn\.lock$|^config\.php$|phpinfo\.php$)">
+<FilesMatch "(^\.|\.(ini|log|sh|sql|md|bak|dist|orig|old|swp|flag|xls|xlsx|csv|py|phar)$|~$|Zone\.Identifier$|^Artikelindex.*\.html$|^composer\.|package\.json$|yarn\.lock$|^config\.php$|phpinfo\.php$|^(wp-config|debug_session|token_test|logtest|mini-finder)\.php$|^readme\.txt$)">
   Require all denied
 </FilesMatch>
 
@@ -35,7 +36,7 @@ DirectoryIndex index.php
 </FilesMatch>
 
 # Typische Dev-/Backup-/Doku-Ordner hart auf 404
-RedirectMatch 404 ^/sammlung/(vendor|node_modules|bin|backup|backups|dump|exports|docs|migrations|tests|\.claude|\.git)(/|$)
+RedirectMatch 404 ^/sammlung/(vendor|node_modules|bin|backup|backups|dump|exports|docs|migrations|tests|tools|var|\.claude|\.git)(/|$)
 
 # ---- Security-Header ----
 # Jeder Sicherheitsheader kommt aus genau EINER Stelle: hier. Auf PHP-Antworten erscheint jeder
