@@ -149,4 +149,14 @@ final class EditTest extends TestCase
         $this->assertSame('', $d['Getestet am']);
         $this->assertSame(0, $d['Zum Verkauf']);
     }
+
+    public function testBezeichnungIstPflicht(): void
+    {
+        foreach (['', '   ', "\t", "\u{00A0}"] as $leer) {
+            $this->assertNotNull(edit_validate($this->werte(['Bezeichnung' => $leer])));
+        }
+        $this->assertNotNull(edit_validate($this->werte([])));
+        $this->assertNull(edit_validate($this->werte(['Bezeichnung' => '0'])));
+        $this->assertNull(edit_validate($this->werte(['Bezeichnung' => 'Pong'])));
+    }
 }

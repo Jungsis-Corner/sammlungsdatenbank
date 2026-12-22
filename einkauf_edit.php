@@ -308,11 +308,11 @@ if ($id > 0) {
 
   if ($q !== '') { $where[] = "E.Bezeichnung LIKE ?"; $args[] = "%$q%"; $types .= 's'; }
 
-  // Status wie einkauf.php (inkl. '0000-00-00')
+  // Status wie einkauf.php (inkl. '0000-00-00'); kein Vergleich mit '': das ist bei DATE-Spalten Fehler 1525
   if ($status === 'offen') {
-    $where[] = "(E.Lieferdatum IS NULL OR E.Lieferdatum = '' OR E.Lieferdatum = '0000-00-00')";
+    $where[] = "(E.Lieferdatum IS NULL OR E.Lieferdatum = '0000-00-00')";
   } elseif ($status === 'geliefert') {
-    $where[] = "(E.Lieferdatum IS NOT NULL AND E.Lieferdatum <> '' AND E.Lieferdatum <> '0000-00-00')";
+    $where[] = "(E.Lieferdatum IS NOT NULL AND E.Lieferdatum <> '0000-00-00')";
   }
 
   if ($kategorie > 0)  { $where[] = "E.Kategorie = ?";  $args[] = $kategorie;  $types .= 'i'; }
@@ -384,9 +384,9 @@ if ($selV > 0) {
   <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – Sammlung</title>
   <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
-  <script src="/sammlung/assets/edit.js?v=2" defer></script>
+  <script src="/sammlung/assets/edit.js?v=4" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
-  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=3">
+  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
   <link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
 </head>
 <body class="edit-page">

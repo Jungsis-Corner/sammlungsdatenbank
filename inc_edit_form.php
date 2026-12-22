@@ -6,12 +6,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title><?= $id === 0 ? 'Neuer Eintrag' : 'Bearbeiten: „' . htmlspecialchars(trim((string)($data['Bezeichnung'] ?? '')), ENT_QUOTES, 'UTF-8') . '“' ?> – Sammlung</title>
+<title><?= $id === 0 ? 'Neuer Eintrag' : 'Bearbeiten: „' . htmlspecialchars(trim($titelGespeichert), ENT_QUOTES, 'UTF-8') . '“' ?> – Sammlung</title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
-<script src="/sammlung/assets/edit.js?v=3" defer></script>
+<script src="/sammlung/assets/edit.js?v=4" defer></script>
 <link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
-<link rel="stylesheet" href="/sammlung/assets/edit.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
 </head>
 
@@ -30,7 +30,7 @@
   <h1><?= $id===0 ? 'Neuer Eintrag' : 'Eintrag bearbeiten' ?></h1>
 
   <?php if ($flashMsg !== ''): ?>
-    <div class="msg-box info" role="status">
+    <div class="msg-box <?= $eingabe !== null ? 'error" role="alert' : 'info" role="status' ?>">
       <?= htmlspecialchars($flashMsg, ENT_QUOTES, 'UTF-8') ?>
       <?php if ($flashDiag !== ''): ?>
         <div class="msg-diag">Diagnose: <?= htmlspecialchars($flashDiag, ENT_QUOTES, 'UTF-8') ?></div>
@@ -83,8 +83,8 @@
         <form method="post" action="edit.php?<?= htmlspecialchars(http_build_query($igdbQuery)) ?>" class="inline-form">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="igdb">
-          <button type="submit" class="btn igdb" data-nocheck
-                  title="Beschreibung aus IGDB importieren (summary)"><?= icon('search') ?> IGDB holen</button>
+          <button type="submit" class="btn igdb"
+                  title="Beschreibung aus IGDB ins Formular holen (gespeichert wird erst mit „Speichern“)"><?= icon('search') ?> IGDB holen</button>
         </form>
 
         <button type="button" class="btn delete" data-loeschen data-nocheck
@@ -93,7 +93,7 @@
     </div>
   </details>
 
-  <form id="f" method="post">
+  <form id="f" method="post"<?= $ungespeichert ? ' data-ungespeichert' : '' ?>>
     <?php
       foreach ($params as $k => $v) {
         if ($v !== '' && $v !== null) {
@@ -144,12 +144,13 @@
 
               if ($group !== $currentGroup) {
                   if ($currentGroup !== null) echo '</div></details>'; // .form-grid + Gruppe schließen
-                  echo '<details class="form-group" open><summary>'.htmlspecialchars($group).'</summary><div class="form-grid">';
+                  $igdbGruppe = $igdbVorschlag !== null && $group === $fieldGroups['Beschreibung'];   // auf dem iPhone nicht einklappen
+                  echo '<details class="form-group" open' . ($igdbGruppe ? ' data-offen' : '') . '><summary>'.htmlspecialchars($group).'</summary><div class="form-grid">';
                   $currentGroup = $group;
               }
           ?>
             <div class="field<?= $isWide ? ' wide' : '' ?><?= $type === 'checkbox' ? ' checkbox-field' : '' ?>" data-col="<?= htmlspecialchars($htmlName) ?>">
-  <label class="label" for="<?= $fid ?>"><?= htmlspecialchars($col === 'VerbautIn' ? 'Gehört zu' : $col) ?></label>
+  <label class="label" for="<?= $fid ?>"><?= htmlspecialchars($col === 'VerbautIn' ? 'Gehört zu' : $col) ?><?= $col === 'Bezeichnung' ? ' (Pflichtfeld)' : '' ?></label>
 
   <?php if ($type === 'textarea'): ?>
 
@@ -309,7 +310,7 @@
 
   <?php else: ?>
 
-    <input type="<?= $type ?>" id="<?= $fid ?>" name="<?= $htmlName ?>" value="<?= htmlspecialchars($value) ?>">
+    <input type="<?= $type ?>" id="<?= $fid ?>" name="<?= $htmlName ?>" value="<?= htmlspecialchars($value) ?>"<?= $col === 'Bezeichnung' ? ' required' : '' ?>>
 
   <?php endif; ?>
 </div>
@@ -373,7 +374,7 @@
       <input type="hidden" name="<?= htmlspecialchars((string)$dk) ?>" value="<?= htmlspecialchars((string)$dv) ?>">
     <?php endforeach; ?>
     <h2 id="loeschTitel">Eintrag löschen?</h2>
-    <p>„<?= htmlspecialchars((string)($data['Bezeichnung'] ?? ''), ENT_QUOTES, 'UTF-8') ?>“ wird unwiderruflich gelöscht.</p>
+    <p>„<?= htmlspecialchars($titelGespeichert, ENT_QUOTES, 'UTF-8') ?>“ wird unwiderruflich gelöscht.</p>
     <div class="loesch-knoepfe">
       <button type="button" class="btn" data-loeschen-zu>Abbrechen</button>
       <button type="submit" class="btn delete" data-nocheck><?= icon('trash') ?> Löschen</button>

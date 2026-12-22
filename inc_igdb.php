@@ -309,8 +309,9 @@ function platform_ids_for_row(array $row): array {
 }
 
 /**
- * Aktion „IGDB holen“ (POST action=igdb): holt die Beschreibung, übersetzt sie, speichert sie und leitet zurück
- * (Meldung und Diagnose einmalig über die Session). $data = geladener Datensatz oder null.
+ * Aktion „IGDB holen“ (POST action=igdb): holt die Beschreibung, übersetzt sie und leitet zurück. Gespeichert wird
+ * nichts: der Text liegt einmalig in $_SESSION['igdb_vorschlag'], edit.php setzt ihn ins Formular ein, erst „Speichern“ übernimmt ihn
+ * (Meldung und Diagnose ebenfalls einmalig über die Session). $data = geladener Datensatz oder null.
  */
 function igdb_import_action(mysqli $conn, int $id, ?array $data): void {
     require_post_csrf();
@@ -323,7 +324,6 @@ function igdb_import_action(mysqli $conn, int $id, ?array $data): void {
     }
 
     $msg = 'IGDB: Kein Datensatz / fehlende Bezeichnung.';
-    $ok  = false;
 
     // Diagnosepuffer aus der IGDB-Helper-Welt
     global $IGDB_DIAG;
@@ -347,19 +347,14 @@ function igdb_import_action(mysqli $conn, int $id, ?array $data): void {
             if ($result) {
                 if (!empty($result['desc'])) {
                     $summaryDe = translate_to_de(trim($result['desc']));
-                    $stmt = $conn->prepare("UPDATE Sammlung SET `Beschreibung`=? WHERE ID=?");
-                    $stmt->bind_param('si', $summaryDe, $id);
-                    $ok = $stmt->execute();
-                    $stmt->close();
-
-                    if ($ok) {
-                        $msg = 'IGDB: Beschreibung importiert';
-                        if (!empty($result['slug'])) {
-                            $msg .= ' (Quelle: https://www.igdb.com/games/'.$result['slug'].')';
-                        }
-                        $msg .= '.';
-                    } else {
-                        $msg = 'IGDB: Konnte Beschreibung nicht speichern (DB-Fehler).';
+                    $_SESSION['igdb_vorschlag'] = ['id' => $id, 'text' => $summaryDe];
+                    $msg = 'IGDB: Text gefunden und ins Feld „Beschreibung“ eingesetzt';
+                    if (!empty($result['slug'])) {
+                        $msg .= ' (Quelle: https://www.igdb.com/games/'.$result['slug'].')';
+                    }
+                    $msg .= '. Noch nicht gespeichert: mit „Speichern“ übernehmen.';
+                    if (trim((string)($data['Beschreibung'] ?? '')) !== '') {
+                        $msg .= ' Dabei wird die bisherige Beschreibung ersetzt; ohne Speichern bleibt sie erhalten.';
                     }
                 } else {
                     $msg = 'IGDB: Spiel gefunden, aber ohne Beschreibungstext.';

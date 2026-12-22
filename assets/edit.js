@@ -313,13 +313,18 @@ document.addEventListener('click', function(e){
   var gruppen = document.querySelectorAll('details.form-group');
   var klein = window.matchMedia ? window.matchMedia('(max-width: 599px)') : { matches: false };
   if (klein.matches) {
-    Array.prototype.forEach.call(gruppen, function(d, i){ if (i > 0) d.open = false; });
+    Array.prototype.forEach.call(gruppen, function(d, i){ if (i > 0 && !d.hasAttribute('data-offen')) d.open = false; });
     Array.prototype.forEach.call(document.querySelectorAll('details[data-klein-zu]'), function(d){ d.open = false; });
   }
   document.addEventListener('focusin', function(e){
     var d = e.target.closest ? e.target.closest('details.form-group') : null;
     if (d && !d.open) d.open = true;
   });
+  // Ungültiges Feld in einer eingeklappten Gruppe: Gruppe öffnen, sonst bricht das Speichern ohne sichtbare Meldung ab
+  document.addEventListener('invalid', function(e){
+    var d = e.target.closest ? e.target.closest('details') : null;
+    if (d && !d.open) d.open = true;
+  }, true);
 })();
 
 /* ---------- Tastatur (iPhone): fokussiertes Feld sichtbar halten ---------- */
@@ -351,7 +356,7 @@ document.addEventListener('click', function(e){
   var form = document.getElementById('f');
   if (!form) return;
 
-  var isDirty = false;
+  var isDirty = form.hasAttribute('data-ungespeichert');   // vom Server eingesetzte, noch nicht gespeicherte Werte
 
   function markDirty(){ isDirty = true; }
   form.addEventListener('input',  markDirty, {capture:true});

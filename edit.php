@@ -99,8 +99,9 @@ $inputs = EDIT_FIELDS;   // Reihenfolge und Art der Felder (inc_edit.php)
 
 
 /* ============== Speichern (Update, Insert, Duplikat): inc_edit.php ============== */
+$eingabe = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'igdb') {
-    edit_handle_post($conn, $id);
+    $eingabe = edit_handle_post($conn, $id);   // kehrt nur bei ungültigen Eingaben zurück
 }
 
 /* ======== Datensatz laden & Prev/Next ermitteln (inc_edit.php) ======== */
@@ -128,6 +129,7 @@ if ($id > 0) {
 /* ================ IGDB-Import-Action (robust) ================
    Trigger: POST an edit.php?id=... mit action=igdb und csrf (Button "IGDB holen")
    - läuft NACH dem Laden von $data
+   - speichert nichts: der Text kommt über die Session ins Formular und wird erst mit „Speichern“ übernommen
 */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'igdb') {
     igdb_import_action($conn, (int)$id, is_array($data ?? null) ? $data : null);
@@ -137,6 +139,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'igdb'
 $flashMsg  = (string)($_SESSION['flash_msg']  ?? '');
 $flashDiag = (string)($_SESSION['flash_diag'] ?? '');
 unset($_SESSION['flash_msg'], $_SESSION['flash_diag']);
+
+// Noch nicht gespeicherte Werte ins Formular einsetzen (edit.js warnt dann beim Verlassen der Seite)
+$titelGespeichert = (string)($data['Bezeichnung'] ?? '');   // für Seitentitel und Lösch-Dialog
+$ungespeichert    = false;
+$igdbVorschlag    = $_SESSION['igdb_vorschlag'] ?? null;
+unset($_SESSION['igdb_vorschlag']);
+if (is_array($igdbVorschlag) && $id > 0 && (int)$igdbVorschlag['id'] === $id && is_array($data)) {
+    $data['Beschreibung'] = (string)$igdbVorschlag['text'];
+    $ungespeichert = true;
+} else {
+    $igdbVorschlag = null;
+}
+if ($eingabe !== null) {   // ungültige Eingaben: Formular mit den Eingaben und der Meldung erneut zeigen
+    $data = array_merge($data ?? [], $eingabe['werte']);
+    $flashMsg = $eingabe['fehler'];
+    $ungespeichert = true;
+}
 
 /* ============== Formular ausgeben (reine Ausgabe, Variablen von oben) ============== */
 require __DIR__ . '/inc_edit_form.php';

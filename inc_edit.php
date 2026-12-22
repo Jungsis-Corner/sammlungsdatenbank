@@ -237,13 +237,26 @@ function edit_update(mysqli $conn, array $vals, int $id): void {
     execute_sammlung($stmt, $id);
 }
 
+/** Prüft die Formularwerte vor dem Speichern und Duplizieren: Fehlermeldung oder null. */
+function edit_validate(array $vals): ?string {
+    if (preg_match('/^\s*$/u', (string)($vals['Bezeichnung'] ?? ''))) {
+        return 'Nicht gespeichert: Bitte eine Bezeichnung eingeben.';
+    }
+    return null;
+}
+
 /**
  * Verarbeitet das Formular (POST, außer IGDB): Speichern (neu oder ändern), „Speichern & Nächster“ und Duplizieren.
- * Prüft das CSRF-Token und leitet danach (mit Filter-Kontext) zurück zu edit.php; kehrt nie zurück.
+ * Prüft das CSRF-Token und leitet nach dem Speichern (mit Filter-Kontext) zurück zu edit.php.
+ * Kehrt nur zurück, wenn die Eingaben ungültig sind: dann ['fehler' => Meldung, 'werte' => Spaltenwerte],
+ * damit edit.php das Formular mit den Eingaben erneut zeigt.
+ * @return array{fehler:string,werte:array<string,mixed>}
  */
-function edit_handle_post(mysqli $conn, int $id): void {
+function edit_handle_post(mysqli $conn, int $id): array {
     require_post_csrf();
     $vals       = edit_collect_values($_POST, 'resolve_lookup_id');
+    $fehler     = edit_validate($vals);
+    if ($fehler !== null) return ['fehler' => $fehler, 'werte' => $vals];
     $postAction = $_POST['post_action'] ?? 'stay';    // 'stay' | 'next'
     $action     = $_POST['action']      ?? 'save';    // 'save' | 'dup' | 'dup_keepcost'
 

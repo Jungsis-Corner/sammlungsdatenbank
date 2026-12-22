@@ -14,6 +14,7 @@ body.edit-page{ font-family:Arial,Helvetica,sans-serif; font-size:.9167rem; marg
 
 /* ---------- Meldungen ---------- */
 .msg-box{ padding:var(--s2) var(--s3); margin:0 0 var(--s3); border-radius:var(--r-sm); border:1px solid var(--border); background:var(--surface-2); color:var(--text); }
+.msg-box.error{ border-color:var(--danger-text); color:var(--danger-text); font-weight:600; }
 .msg-box .msg-diag{ font-size:.85em; opacity:.8; margin-top:var(--s1); }
 
 /* ---------- Leisten: Speichern, Navigation, weitere Aktionen ---------- */
