@@ -11,6 +11,7 @@ $is_guest = is_guest();
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/inc_guest.php';
+if ($is_guest) { $_GET = guest_clean_params($_GET); }   // keine Filter/Sortierung nach ausgeblendeten Feldern
 
 // Gäste dürfen nur exportieren, wenn GUEST_EXPORT_ENABLED gesetzt ist (E1)
 if ($is_guest && !guest_export_allowed()) {

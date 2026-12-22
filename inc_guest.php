@@ -17,6 +17,24 @@ function guest_hidden_fields(): array {
     return ['Standort', 'Box', 'Einkaufspreis', 'Wert', 'Getestet', 'Erstellt am', 'Geändert am'];
 }
 
+/**
+ * Entfernt aus den GET-Parametern der Liste (index, view, export) alles, womit Gäste ausgeblendete Felder
+ * über Filter oder Sortierung doch erfahren könnten. Standort, Box und Wert sind für Gäste immer gesperrt
+ * (wie in api_lookup.php und in der Liste), die übrigen Felder nur, wenn sie in GUEST_HIDDEN_FIELDS stehen.
+ */
+function guest_clean_params(array $get): array {
+    $versteckt = fn(?string $feld): bool => $feld === null || in_array($feld, guest_hidden_fields(), true);   // null = immer
+    foreach (['standort' => null, 'box' => null, 'verkaeufer' => 'Verkäufer', 'einkaufsdatum' => 'Einkaufsdatum'] as $param => $feld) {
+        if ($versteckt($feld)) unset($get[$param]);
+    }
+    $sortFelder = ['Standort' => null, 'Box' => null, 'Wert' => null, 'Getestet am' => 'Getestet', 'Getestet Status' => 'Getestet', 'Einkaufsdatum' => 'Einkaufsdatum'];
+    $sort = $get['sort'] ?? '';
+    if (is_string($sort) && array_key_exists($sort, $sortFelder) && $versteckt($sortFelder[$sort])) {
+        unset($get['sort'], $get['dir']);
+    }
+    return $get;
+}
+
 /** Dürfen Gäste exportieren? Standard: nein. */
 function guest_export_allowed(): bool {
     return defined('GUEST_EXPORT_ENABLED') && GUEST_EXPORT_ENABLED === true;

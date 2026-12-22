@@ -12,6 +12,7 @@ $is_guest = is_guest();
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/inc_guest.php';
+if ($is_guest) { $_GET = guest_clean_params($_GET); }   // keine Filter/Sortierung nach ausgeblendeten Feldern
 $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
 if ($conn->connect_error) fail_db('Datenbankfehler.', 'Verbindung: ' . $conn->connect_error);
 
