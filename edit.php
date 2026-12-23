@@ -113,6 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'igdb'
         $entwurf, $entwurfWerte, edit_validate($entwurf, $entwurfWerte));
 }
 
+// Aus der Einkaufsliste übernommen („In Sammlung“): ID bis zum Speichern mitführen, dann wird der Einkauf abgehakt
+$einkaufId = $id === 0 ? max(0, (int)($_POST['einkauf_id'] ?? $entwurf['einkauf_id'] ?? $_GET['einkauf_id'] ?? 0)) : 0;
+
 /* ======== Prev/Next ermitteln (inc_edit.php) ======== */
 if ($id > 0) {
     $nb = edit_neighbors($conn, $id, [

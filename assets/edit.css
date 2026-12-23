@@ -18,6 +18,7 @@ body.edit-page{ font-family:Arial,Helvetica,sans-serif; font-size:.9167rem; marg
 .msg-box.success{ border-color:var(--primary); }
 .msg-box ul{ margin:var(--s1) 0 0; padding-left:1.2em; font-weight:400; }
 .msg-box.error a{ color:inherit; }
+.msg-box .msg-knopf{ margin-top:var(--s2); padding:8px 14px; min-height:36px; }
 .feld-fehler{ margin:0; font-size:var(--fs-sm); font-weight:600; color:var(--danger-text); }
 .edit-page .field.hat-fehler :is(input,select,textarea):not([type="hidden"]){ border-color:var(--danger-text); }
 .msg-box .msg-diag{ font-size:.85em; opacity:.8; margin-top:var(--s1); }

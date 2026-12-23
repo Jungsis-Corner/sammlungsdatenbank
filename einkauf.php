@@ -401,6 +401,7 @@ $toggleNamen = ['Foto_erstellt' => 'Foto', 'DB_Eintrag_erstellt' => 'DB', 'Foto_
               $liefTs = strtotime($lieferRaw);
               if ($liefTs) $prefill['pf_Einkaufsdatum'] = date('Y-m-d', $liefTs);
           }
+          $prefill['einkauf_id'] = $id;   // beim Speichern wird dieser Einkauf abgehakt (edit_anlegen())
           $transferHref = 'edit.php?id=0&' . http_build_query($prefill);
       ?>
         <tr class="zeile-klick" id="e<?= $id ?>" data-href="<?= $e($editHref) ?>">
@@ -426,7 +427,7 @@ $toggleNamen = ['Foto_erstellt' => 'Foto', 'DB_Eintrag_erstellt' => 'DB', 'Foto_
           </td>
           <td class="c-akt">
             <a class="btn" href="<?= $e($transferHref) ?>" target="_blank" rel="noopener"
-               title="Als neuen Sammlungs-Eintrag übernehmen (Lieferung → Einkaufsdatum, Preis → Einkaufspreis und Wert) – öffnet in neuem Tab"><?= icon('forward') ?> In Sammlung</a>
+               title="Als neuen Sammlungs-Eintrag übernehmen (Lieferung → Einkaufsdatum, Preis → Einkaufspreis und Wert); nach dem Speichern wird „DB“ abgehakt – öffnet in neuem Tab"><?= icon('forward') ?> In Sammlung</a>
             <button type="button" class="btn delete" data-loeschen data-id="<?= $id ?>" data-name="<?= $e($bez) ?>" data-sperre="" data-hinweis=""><?= icon('trash', 'Löschen') ?></button>
           </td>
         </tr>

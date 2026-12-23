@@ -200,6 +200,8 @@ function edit_insert(mysqli $conn, array $vals): int {
     return (int)$conn->insert_id;
 }
 
+const EDIT_EINKAUF_ABGEHAKT = ' Der Einkauf ist als übernommen markiert.';
+
 /** Ändert den Eintrag $id. */
 function edit_update(mysqli $conn, array $vals, int $id): void {
     $sets = array_map(fn($c) => "`$c` = ?", array_keys($vals));
@@ -258,6 +260,47 @@ function edit_eingabe(string $meldung, array $post, array $vals, array $felder =
 }
 
 /**
+ * Vorhandene Einträge, die zu einem neuen passen: gleicher Barcode oder gleiche Bezeichnung in derselben Kategorie
+ * (Groß-/Kleinschreibung zählt nicht). Höchstens 10; nur ein Hinweis, Dubletten sind erlaubt.
+ * @return list<array{ID:int,Bezeichnung:string,Kategorie:?string,gleich:string}>
+ */
+function edit_dubletten(mysqli $conn, array $vals): array {
+    $bez     = trim((string)($vals['Bezeichnung'] ?? ''));
+    $barcode = trim((string)($vals['Barcode'] ?? ''));
+    $w = []; $types = ''; $args = [];
+    if ($bez !== '')     { $w[] = '(S.`Bezeichnung` = ? AND S.`Kategorie` <=> ?)'; $types .= 'si'; array_push($args, $bez, $vals['Kategorie'] ?? null); }
+    if ($barcode !== '') { $w[] = 'S.`Barcode` = ?'; $types .= 's'; $args[] = $barcode; }
+    if (!$w) return [];
+    $rows = db_select($conn, 'SELECT S.`ID`, S.`Bezeichnung`, S.`Barcode`, K.`Kategorie` FROM `Sammlung` S LEFT JOIN `Kategorie` K ON K.`ID` = S.`Kategorie`
+        WHERE ' . implode(' OR ', $w) . ' ORDER BY S.`ID` LIMIT 10', $types, $args)->fetch_all(MYSQLI_ASSOC);
+    return array_map(fn($r) => ['ID' => (int)$r['ID'], 'Bezeichnung' => (string)$r['Bezeichnung'], 'Kategorie' => $r['Kategorie'],
+        'gleich' => $barcode !== '' && trim((string)$r['Barcode']) === $barcode ? 'gleicher Barcode' : 'gleiche Bezeichnung und Kategorie'], $rows);
+}
+
+/**
+ * Legt einen Eintrag an und hakt den Einkauf ab, aus dem er übernommen wurde (Knopf „In Sammlung“, $einkaufId; 0 = keiner).
+ * Beides zusammen oder gar nicht. @return array{0:int,1:bool} neue ID, Einkauf gefunden
+ */
+function edit_anlegen(mysqli $conn, array $vals, int $einkaufId): array {
+    $conn->begin_transaction();
+    try {
+        $neu = edit_insert($conn, $vals);
+        $da  = false;
+        if ($einkaufId > 0 && db_select($conn, 'SELECT `ID` FROM `Einkauf` WHERE `ID` = ?', 'i', [$einkaufId])->fetch_row()) {
+            $stmt = $conn->prepare('UPDATE `Einkauf` SET `DB_Eintrag_erstellt` = 1 WHERE `ID` = ?');
+            $stmt->bind_param('i', $einkaufId);
+            $stmt->execute();
+            $da = true;
+        }
+        $conn->commit();
+        return [$neu, $da];
+    } catch (Throwable $e) {
+        $conn->rollback();
+        throw $e;
+    }
+}
+
+/**
  * Verarbeitet das Formular (POST, außer IGDB): Speichern (neu oder ändern), „Speichern & Nächster“ und Duplizieren.
  * Prüft das CSRF-Token und leitet nach dem Speichern (mit Filter-Kontext und Meldung) zurück zu edit.php.
  * Kehrt nur zurück, wenn nichts gespeichert wurde: dann das Ergebnis von edit_eingabe(), damit edit.php das Formular
@@ -274,18 +317,25 @@ function edit_handle_post(mysqli $conn, int $id): array {
     $postAction = $_POST['post_action'] ?? 'stay';    // 'stay' | 'next'
     $action     = $_POST['action']      ?? 'save';    // 'save' | 'dup' | 'dup_keepcost'
     $keep       = filter_keep_params($_POST);
+    $einkaufId  = $id === 0 ? (int)($_POST['einkauf_id'] ?? 0) : 0;   // aus einkauf.php übernommen
+    $abgehakt   = false;
+
+    // Neuer Eintrag: vor dem Anlegen auf vorhandene hinweisen (nicht beim bewussten Duplizieren)
+    if ($id === 0 && $action === 'save' && ($_POST['dubletten_ok'] ?? '') !== '1' && ($dubletten = edit_dubletten($conn, $vals))) {
+        return ['dubletten' => $dubletten] + edit_eingabe('Noch nicht gespeichert: Das könnte es in der Sammlung schon geben.', $_POST, $vals);
+    }
 
     try {
         if ($action === 'dup' || $action === 'dup_keepcost') {
             $dup = edit_duplicate_values($vals, $action);
-            $keep['id']   = edit_insert($conn, $dup);
+            [$keep['id'], $abgehakt] = edit_anlegen($conn, $dup, $einkaufId);
             $keep['from'] = 'dup';
-            flash_set('Als neuer Eintrag gespeichert: „' . $dup['Bezeichnung'] . '“.', 'success');
+            flash_set('Als neuer Eintrag gespeichert: „' . $dup['Bezeichnung'] . '“.' . ($abgehakt ? EDIT_EINKAUF_ABGEHAKT : ''), 'success');
             header('Location: edit.php?' . http_build_query($keep));
             exit;
         }
         // Normales Speichern: INSERT (id==0) oder UPDATE (id>0)
-        if ($id === 0) $id = edit_insert($conn, $vals);
+        if ($id === 0) [$id, $abgehakt] = edit_anlegen($conn, $vals, $einkaufId);
         else edit_update($conn, $vals, $id);
     } catch (mysqli_sql_exception $e) {
         if ((int)$e->getCode() !== 1452) throw $e;   // 1452 = Fremdschlüssel: gewählter Eintrag wurde inzwischen gelöscht
@@ -295,7 +345,7 @@ function edit_handle_post(mysqli $conn, int $id): array {
     // „Speichern & Nächster“ springt weiter, sonst auf dem aktuellen Datensatz bleiben
     $nid = (int)($_POST['next_id'] ?? 0);
     $weiter = $postAction === 'next' && $nid > 0 && $nid !== $id;
-    flash_set($weiter ? '„' . $vals['Bezeichnung'] . '“ gespeichert. Hier ist der nächste Eintrag.' : 'Gespeichert.', 'success');
+    flash_set($weiter ? '„' . $vals['Bezeichnung'] . '“ gespeichert. Hier ist der nächste Eintrag.' : 'Gespeichert.' . ($abgehakt ? EDIT_EINKAUF_ABGEHAKT : ''), 'success');
     header('Location: edit.php?' . http_build_query(array_merge($keep, ['id' => $weiter ? $nid : $id])));
     exit;
 }

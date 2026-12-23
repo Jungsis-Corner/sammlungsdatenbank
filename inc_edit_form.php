@@ -11,7 +11,7 @@
 <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
 <script src="/sammlung/assets/edit.js?v=6" defer></script>
 <link rel="stylesheet" href="/sammlung/assets/nav.css?v=5">
-<link rel="stylesheet" href="/sammlung/assets/edit.css?v=7">
+<link rel="stylesheet" href="/sammlung/assets/edit.css?v=8">
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
@@ -48,6 +48,15 @@
             <li><a href="#<?= htmlspecialchars($feldId($fc)) ?>"><?= htmlspecialchars($feldNamen[$fc] ?? $fc) ?></a>: <?= htmlspecialchars($ft, ENT_QUOTES, 'UTF-8') ?></li>
           <?php endforeach; ?>
         </ul>
+      <?php endif; ?>
+      <?php if (!empty($eingabe['dubletten'])): ?>
+        <ul>
+          <?php foreach ($eingabe['dubletten'] as $d): ?>
+            <li><a href="view.php?id=<?= $d['ID'] ?>" target="_blank" rel="noopener" data-nocheck><?= htmlspecialchars($d['Bezeichnung'], ENT_QUOTES, 'UTF-8') ?><span class="sr-only"> (öffnet in neuem Tab)</span></a>
+              (<?= htmlspecialchars(($d['Kategorie'] !== null ? $d['Kategorie'] . ', ' : '') . 'Nr. ' . $d['ID'], ENT_QUOTES, 'UTF-8') ?>): <?= htmlspecialchars($d['gleich'], ENT_QUOTES, 'UTF-8') ?></li>
+          <?php endforeach; ?>
+        </ul>
+        <button type="submit" class="btn msg-knopf" form="f" name="dubletten_ok" value="1"><?= icon('save') ?> Trotzdem speichern</button>
       <?php endif; ?>
       <?php if ($flashDiag !== ''): ?>
         <div class="msg-diag">Diagnose: <?= htmlspecialchars($flashDiag, ENT_QUOTES, 'UTF-8') ?></div>
@@ -119,6 +128,7 @@
       }
     ?>
     <?= csrf_field() ?>
+    <?php if ($einkaufId > 0): ?><input type="hidden" name="einkauf_id" value="<?= $einkaufId ?>"><?php endif; ?>
     <input type="hidden" name="next_id" value="<?= htmlspecialchars((string)($next_id ?? '')) ?>">
 
     <?php

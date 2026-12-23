@@ -346,7 +346,7 @@ if ($selV > 0) {
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
   <script src="/sammlung/assets/edit.js?v=6" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/nav.css?v=5">
-  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=7">
+  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=8">
   <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>

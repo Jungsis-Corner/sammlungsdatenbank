@@ -238,6 +238,26 @@ for ziel in "edit.php?id=$ID1" "einkauf_edit.php?id=${EK:-0}"; do
   curl -s -b "$A" "$B/$ziel" | grep -q "ENTWURF-$$" && bad "$ziel: Entwurf wurde gespeichert oder erscheint zweimal" || ok
 done
 
+# ---------- Übernahme aus dem Einkauf (hakt ihn ab) und Dublettenwarnung; die Testeinträge werden wieder gelöscht ----------
+neu() { curl -s -b "$J" -c "$J" -o "$O" -w "%{redirect_url}" --data-urlencode "csrf=$TOK" -d "Bezeichnung=SMOKEDUB-$$" "$@" "$B/edit.php?id=0" | grep -o 'id=[0-9]*' | cut -d= -f2; }
+db_an() { curl -s -b "$J" "$B/einkauf_edit.php?id=$EK" | grep -A1 'id="f_DB_Eintrag_erstellt"' | grep -q checked; }
+db_setzen() { curl -s -b "$J" -c "$J" -o /dev/null --data-urlencode "csrf=$TOK" -d action=toggle -d "toggle=DB_Eintrag_erstellt:$1:$EK" "$B/einkauf.php"; }
+if [ -n "$EK" ]; then
+  db_an && VORHER=1 || VORHER=0
+  db_setzen 0
+  curl -s -b "$J" "$B/edit.php?id=0&einkauf_id=$EK" | grep -q "name=\"einkauf_id\" value=\"$EK\"" && ok || bad "edit.php führt die Einkaufs-ID nicht mit"
+  N1=$(neu -d "einkauf_id=$EK"); [ -n "$N1" ] && ok || bad "neuer Eintrag aus dem Einkauf wurde nicht angelegt"
+  db_an && ok || bad "Einkauf nach der Übernahme nicht abgehakt"
+  db_setzen 0
+  N2=$(neu -d "einkauf_id=$EK")
+  { [ -z "$N2" ] && grep -q "Trotzdem speichern" "$O" && grep -q "view.php?id=$N1\"" "$O" && grep -q "name=\"einkauf_id\" value=\"$EK\"" "$O"; } && ok || bad "Dublettenwarnung fehlt oder unvollständig"
+  db_an && bad "Einkauf abgehakt, obwohl nur gewarnt wurde" || ok
+  N3=$(neu -d dubletten_ok=1); [ -n "$N3" ] && ok || bad "„Trotzdem speichern“ legt keinen Eintrag an"
+  for n in $N1 $N2 $N3; do curl -s -b "$J" -c "$J" -o /dev/null --data-urlencode "csrf=$TOK" -d "id=$n" "$B/delete.php"; done
+  db_setzen "$VORHER"
+  curl -s -b "$J" "$B/index.php?q=SMOKEDUB-$$" | grep -q 'view.php?id=' && bad "Testeinträge SMOKEDUB nicht gelöscht" || ok
+fi
+
 # ---------- Gast: Filter und Sortierung nach ausgeblendeten Feldern wirken nicht ----------
 gast_liste() { curl -s -b "$G" "$B/index.php$1" | grep -o 'view.php?id=[0-9]*' | tr '\n' ' '; }
 alle=$(gast_liste "")
