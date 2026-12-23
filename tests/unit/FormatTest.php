@@ -71,4 +71,20 @@ final class FormatTest extends TestCase
             $this->assertSame($db, parse_decimal(fmt_dec($db)), "Rundlauf für $eingabe");
         }
     }
+
+    public function testParseDatum(): void
+    {
+        foreach (['1.2.2020' => '2020-02-01', ' 29.02.2024 ' => '2024-02-29', '2024-02-29' => '2024-02-29'] as $in => $soll) {
+            $this->assertSame($soll, parse_datum($in), $in);
+            $this->assertFalse(datum_ungueltig($in), $in);
+        }
+        foreach (['31.02.2020', '99.99.2020', '1.5.20', 'gestern', '2023-02-29', '01.01.0020', '1.1.2101'] as $in) {
+            $this->assertNull(parse_datum($in), $in);
+            $this->assertTrue(datum_ungueltig($in), $in);
+        }
+        foreach (['', ' ', '0000-00-00', null] as $leer) {
+            $this->assertNull(parse_datum($leer));
+            $this->assertFalse(datum_ungueltig($leer));
+        }
+    }
 }

@@ -35,7 +35,8 @@ final class EditTest extends TestCase
         $this->assertSame('Original', $v['Original/Homebrew']);
         $this->assertSame(0, $v['Zum Verkauf']);
         $this->assertSame(0, $v['Anzahl']);
-        $this->assertSame('', $v['Einkaufsdatum']);
+        $this->assertNull($v['Einkaufsdatum'], 'leeres Datum = NULL, nie 0000-00-00');
+        $this->assertNull($v['Getestet am']);
     }
 
     public function testJahr(): void
@@ -57,7 +58,7 @@ final class EditTest extends TestCase
         $this->assertSame('2025-01-02', $v['Getestet am']);
         $this->assertSame('2014/a.jpg', $v['SammlungBild1']);
         $this->assertNull($this->werte(['Wert' => 'abc'])['Wert']);
-        $this->assertSame('', $this->werte(['Einkaufsdatum' => 'kein Datum'])['Einkaufsdatum']);
+        $this->assertNull($this->werte(['Einkaufsdatum' => 'kein Datum'])['Einkaufsdatum']);
     }
 
     public function testAuswahlfelder(): void
@@ -130,10 +131,10 @@ final class EditTest extends TestCase
     {
         $d = edit_duplicate_values($this->basis(), 'dup');
         $this->assertSame('', $d['SammlungBild1']);
-        $this->assertSame('', $d['Einkaufsdatum']);
+        $this->assertNull($d['Einkaufsdatum']);
         $this->assertNull($d['Einkaufspreis']);
         $this->assertNull($d['Wert']);
-        $this->assertSame('', $d['Getestet am']);
+        $this->assertNull($d['Getestet am']);
         $this->assertSame('', $d['Getestet Status']);
         $this->assertSame(0, $d['Zum Verkauf']);
         $this->assertSame(4, $d['Kategorie'], 'übrige Felder bleiben');
@@ -146,17 +147,42 @@ final class EditTest extends TestCase
         $this->assertSame('5.00', $d['Einkaufspreis']);
         $this->assertSame('9.00', $d['Wert']);
         $this->assertSame('', $d['SammlungBild1']);
-        $this->assertSame('', $d['Getestet am']);
+        $this->assertNull($d['Getestet am']);
         $this->assertSame(0, $d['Zum Verkauf']);
+    }
+
+    private function fehler(array $post): array
+    {
+        return edit_validate($post, $this->werte($post));
     }
 
     public function testBezeichnungIstPflicht(): void
     {
         foreach (['', '   ', "\t", "\u{00A0}"] as $leer) {
-            $this->assertNotNull(edit_validate($this->werte(['Bezeichnung' => $leer])));
+            $this->assertArrayHasKey('Bezeichnung', $this->fehler(['Bezeichnung' => $leer]));
         }
-        $this->assertNotNull(edit_validate($this->werte([])));
-        $this->assertNull(edit_validate($this->werte(['Bezeichnung' => '0'])));
-        $this->assertNull(edit_validate($this->werte(['Bezeichnung' => 'Pong'])));
+        $this->assertArrayHasKey('Bezeichnung', $this->fehler([]));
+        $this->assertSame([], $this->fehler(['Bezeichnung' => '0']));
+        $this->assertSame([], $this->fehler(['Bezeichnung' => 'Pong']));
+    }
+
+    public function testUngueltigeEingabenWerdenGemeldet(): void
+    {
+        $post = ['Bezeichnung' => 'Pong', 'Hersteller_text' => 'Gibtsnicht', 'VerbautIn_text' => 'x', 'Jahr' => '99999', 'Wert' => 'zwoelf', 'Einkaufspreis' => '-1',
+            'Einkaufsdatum' => '99.99.2020', 'Getestet_am' => '2024-02-30', 'Anzahl' => '-1', 'Barcode' => str_repeat('1', 21), 'ISBN' => str_repeat('1', 33)];
+        $f = $this->fehler($post);
+        $this->assertEqualsCanonicalizing(['Hersteller', 'VerbautIn', 'Jahr', 'Wert', 'Einkaufspreis', 'Einkaufsdatum', 'Getestet am', 'Anzahl', 'Barcode', 'ISBN'], array_keys($f));
+        $e = edit_eingabe('m', $post, $this->werte($post), $f);
+        $this->assertSame('zwoelf', $e['werte']['Wert']);
+        $this->assertSame('99.99.2020', $e['werte']['Einkaufsdatum']);
+        $this->assertSame('Pong', $e['werte']['Bezeichnung']);
+        $this->assertSame('Gibtsnicht', $e['texte']['Hersteller']);
+    }
+
+    public function testGueltigeUndLeereEingabenSindInOrdnung(): void
+    {
+        $this->assertSame([], $this->fehler(['Bezeichnung' => 'Pong', 'Hersteller_text' => 'Atari', 'VerbautIn' => '5', 'VerbautIn_text' => 'X (#5)', 'Jahr' => ' 1985 ', 'Wert' => '1.234,50 €',
+            'Einkaufsdatum' => '1.2.2020', 'Getestet_am' => '0000-00-00', 'Anzahl' => '2', 'Barcode' => str_repeat('1', 20)]));
+        $this->assertSame([], $this->fehler(['Bezeichnung' => 'Pong', 'Hersteller_text' => ' ', 'Jahr' => '0', 'Wert' => '', 'Einkaufsdatum' => '', 'Anzahl' => '']));
     }
 }

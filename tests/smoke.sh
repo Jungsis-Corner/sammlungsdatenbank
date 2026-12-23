@@ -180,6 +180,34 @@ for a in save dup; do
   { [ "$code" = "200" ] && grep -q 'Bitte eine Bezeichnung eingeben' "$O" && grep -q "SMOKE-$$" "$O"; } && ok || bad "edit.php ($a) ohne Bezeichnung: HTTP $code oder Meldung/Eingaben fehlen"
 done
 
+# ---------- Ungültige Eingaben: nichts gespeichert, Meldung je Feld, Eingaben bleiben ----------
+O_KOPF="Origin: $(echo "$B" | grep -o '^https\?://[^/]*')"
+curl -s -b "$J" -o "$O" --data-urlencode "csrf=$TOK" -d action=save -d "Bezeichnung=SMOKE-$$" -d "Hersteller_text=Gibtsnicht-$$" -d "Wert=zwoelf" -d "Jahr=99999" -d "Einkaufsdatum=99.99.2020" "$B/edit.php?id=0"
+for t in "„Gibtsnicht-$$“ gibt es nicht" "kein gültiger Betrag" "ist kein Jahr" "kein gültiges Datum" 'value="zwoelf"' 'value="99.99.2020"'; do
+  grep -q "$t" "$O" && ok || bad "edit.php ungültige Eingaben: „$t“ fehlt"
+done
+curl -s -b "$J" "$B/index.php?q=SMOKE-$$" | grep -q "Keine Treffer" && ok || bad "edit.php hat trotz ungültiger Eingaben gespeichert"
+curl -s -b "$J" -o "$O" --data-urlencode "csrf=$TOK" -d "id=0" -d "Bezeichnung=SMOKE-$$" -d "Preis=abc" -d "Notizen=Notiz-$$" "$B/einkauf_edit.php"
+{ grep -q "kein gültiger Betrag" "$O" && grep -q "Notiz-$$" "$O"; } && ok || bad "einkauf_edit.php: Meldung oder Eingaben fehlen"
+
+# ---------- Unbekannte IDs ----------
+check "$J" "edit.php unbekannte ID" "$B/edit.php?id=99999999" 404
+check "$J" "einkauf_edit.php unbekannte ID" "$B/einkauf_edit.php?id=99999999" 404
+curl -s -L -b "$J" -c "$J" -o "$O" --data-urlencode "csrf=$TOK" -d "id=99999999" "$B/delete.php"; grep -q "Nichts gelöscht" "$O" && ok || bad "delete.php meldet Erfolg für eine unbekannte ID"
+
+# ---------- Altes Token und abgelaufene Anmeldung: Eingaben bleiben erhalten, nichts gespeichert ----------
+curl -s -b "$J" -o "$O" -H "$O_KOPF" -d csrf=alt -d "Bezeichnung=SMOKE-$$" "$B/edit.php?id=0"
+{ grep -q "Nicht gespeichert" "$O" && grep -q "SMOKE-$$" "$O"; } && ok || bad "edit.php mit altem Token: Meldung oder Eingaben fehlen"
+code=$(curl -s -b "$J" -o /dev/null -w "%{http_code}" -H "Origin: https://evil.example" -d csrf=alt -d "Bezeichnung=x" "$B/edit.php?id=0"); [ "$code" = 400 ] && ok || bad "edit.php mit altem Token von fremder Seite: HTTP $code (erwartet 400)"
+for ziel in "edit.php?id=$ID1" "einkauf_edit.php?id=${EK:-0}"; do
+  A="$TMP/jar_ab"; rm -f "$A"
+  curl -s -c "$A" -b "$A" -o /dev/null -H "$O_KOPF" -d csrf=alt -d "id=${ziel##*=}" -d "Bezeichnung=ENTWURF-$$" "$B/$ziel"
+  curl -s -c "$A" -b "$A" "$B/login.php" | grep -q "Eingaben sind noch da" && ok || bad "$ziel: Anmeldeseite ohne Hinweis auf die Eingaben"
+  curl -s -L -c "$A" -b "$A" -o "$O" --data-urlencode "username=$ADMIN_USER" --data-urlencode "password=$ADMIN_PASS" --data-urlencode "to=/sammlung/$ziel" "$B/login.php"
+  { grep -q "ENTWURF-$$" "$O" && grep -q "Noch nicht gespeichert" "$O"; } && ok || bad "$ziel: Eingaben nach der Anmeldung verloren"
+  curl -s -b "$A" "$B/$ziel" | grep -q "ENTWURF-$$" && bad "$ziel: Entwurf wurde gespeichert oder erscheint zweimal" || ok
+done
+
 # ---------- Gast: Filter und Sortierung nach ausgeblendeten Feldern wirken nicht ----------
 gast_liste() { curl -s -b "$G" "$B/index.php$1" | grep -o 'view.php?id=[0-9]*' | tr '\n' ' '; }
 alle=$(gast_liste "")

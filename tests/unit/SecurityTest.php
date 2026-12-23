@@ -107,4 +107,43 @@ final class SecurityTest extends TestCase
         $this->assertCount(2, lookup_refs('Kategorie'));
         $this->assertSame([], lookup_refs('Gibtesnicht'));
     }
+
+    protected function tearDown(): void
+    {
+        unset($_SERVER['HTTP_SEC_FETCH_SITE'], $_SERVER['HTTP_ORIGIN'], $_SERVER['HTTP_HOST']);
+        $_POST = $_GET = $_SESSION = [];
+    }
+
+    public function testSameOrigin(): void
+    {
+        $_SERVER['HTTP_HOST'] = 'www.example.org';
+        $this->assertFalse(same_origin_request(), 'ohne Angabe nie');
+        foreach (['https://www.example.org' => true, 'https://evil.example' => false, 'https://www.example.org:8443' => false, 'null' => false, '' => false] as $o => $soll) {
+            $_SERVER['HTTP_ORIGIN'] = $o;
+            $this->assertSame($soll, same_origin_request(), $o);
+        }
+        $_SERVER['HTTP_ORIGIN'] = 'https://www.example.org';
+        $_SERVER['HTTP_SEC_FETCH_SITE'] = 'cross-site';
+        $this->assertFalse(same_origin_request(), 'Sec-Fetch-Site geht vor');
+    }
+
+    public function testEntwurf(): void
+    {
+        $_SESSION = [];
+        $_POST = ['csrf' => 'x', 'Bezeichnung' => 'Pong'];
+        $_GET  = ['id' => '5'];
+        entwurf_sichern('edit.php');
+        $this->assertArrayNotHasKey('entwurf', $_SESSION, 'fremde Herkunft wird nicht aufgehoben');
+        $_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
+        entwurf_sichern('delete.php');
+        $this->assertArrayNotHasKey('entwurf', $_SESSION, 'nur Formulare');
+        entwurf_sichern('edit.php');
+        $this->assertSame(['Bezeichnung' => 'Pong'], entwurf_holen('edit.php', 5));
+        $this->assertNull(entwurf_holen('edit.php', 5), 'nur einmal');
+        entwurf_sichern('edit.php');
+        $this->assertNull(entwurf_holen('edit.php', 6), 'anderer Eintrag');
+        entwurf_sichern('edit.php');
+        $_SESSION['entwurf']['zeit'] = time() - 4000;
+        $this->assertNull(entwurf_holen('edit.php', 5), 'zu alt');
+    }
 }

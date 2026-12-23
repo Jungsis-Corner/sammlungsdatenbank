@@ -32,4 +32,12 @@ final class EinkaufTest extends TestCase
         $f = einkauf_filter(['q' => ['x'], 'status' => ['x'], 'sort' => 'x; DROP', 'dir' => 'x', 'jahr' => '999999']);
         $this->assertSame(['', '', 'Lieferdatum', 'asc'], [$f['q'], $f['where'], $f['sort'], $f['dir']]);
     }
+
+    public function testValidate(): void
+    {
+        $gut = ['Bezeichnung' => 'x', 'Kategorie' => '', 'Verkaeufer' => '3', 'Preis' => '12,50', 'Menge' => '', 'Bestelldatum' => '2024-01-01', 'Lieferdatum' => '', 'Kickstarter_Lieferdatum' => '0000-00-00'];
+        $this->assertSame([], einkauf_validate($gut, ['Verkaeufer' => 'egal']));
+        $schlecht = ['Bezeichnung' => ' ', 'Preis' => 'abc', 'Menge' => '0', 'Bestelldatum' => '2024-02-30'] + $gut;
+        $this->assertSame(['Bezeichnung', 'Kategorie', 'Preis', 'Menge', 'Bestelldatum'], array_keys(einkauf_validate($schlecht, ['Kategorie' => 'Gibtsnicht'])));
+    }
 }
