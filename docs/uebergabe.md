@@ -54,7 +54,7 @@ erledigten lokalen Branches gelöscht; auf GitHub gibt es die Branches `d3-…` 
 - **Dublettenwarnung und automatisches Abhaken, ausgerollt am 23.12.2026:** Neue Einträge werden vor dem Anlegen auf gleichen Barcode oder gleiche Bezeichnung samt Kategorie geprüft (`edit_dubletten()`, „Trotzdem speichern“); „In Sammlung“ im Einkauf setzt beim Speichern „DB“ (`einkauf_id`, `edit_anlegen()`). Keine Migration.
 - **Ideen ohne Termin:** zweiter Faktor für die Admin-Anmeldung.
 - **Strikter SQL-Modus:** Das Hindernis `Einkaufsdatum = ''` ist seit Paket 4 behoben (`NULL`). Live läuft nicht-strikt; die übrigen Felder sind im strikten Modus nicht geprüft, vor einer Umstellung testen.
-- **Dubletten** aus `docs/bestand/05_dubletten.csv` (17 Kandidaten, vor allem Hersteller) entscheidet Jungsi selbst mit der Zusammenführen-Funktion in den Pflegeseiten (E5, nichts automatisch).
+- **Dubletten in den Stammdaten:** am 23.12.2026 von Jungsi durchgesehen, erledigt. Die verschiedenen Atari-Firmen (Atari Corporation, Atari Games Corporation, Atari, Inc.) sind keine Dubletten.
 - **Neue Kategorie-Knoten** (Atari, Apple, Commodore, Commodore Amiga, Philips) sind in der Kategorie-Auswahl wählbar; sie sind nur als Eltern gedacht.
 - Lokale Hilfsdateien im Projektordner (`phpinfo.php`, `wp-config.php`, `debug_session.php`, `token_test.php`, `logtest.php`, `mini-finder.php`, `php-error.log`, `readme.txt`, `var/`) sind ignoriert, dürfen aber nie auf den Server (Liste in `CLAUDE.md`, Abschnitt Deployment).
 
