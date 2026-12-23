@@ -55,6 +55,46 @@ $flt = sammlung_filter_where([
 ]);
 $where_sql = $flt['sql'];
 
+// ---------- Spalten: Überschrift => Wert aus der Zeile (gilt für die Übersicht auf der Seite und für die CSV) ----------
+$voll  = !$is_guest && ($_GET['umfang'] ?? '') === 'alles';   // alle Felder, nur Admin
+$feld  = fn(string $k) => fn(array $row) => $row[$k] ?? '';
+$datum = fn(string $k) => fn(array $row) => (!empty($row[$k]) && $row[$k] !== '0000-00-00') ? date('d.m.Y', strtotime($row[$k])) : '';
+$zeit  = fn(string $k) => fn(array $row) => !empty($row[$k]) ? date('d.m.Y H:i', strtotime($row[$k])) : '';
+$geld  = fn(string $k) => fn(array $row) => fmt_dec($row[$k] ?? null);
+$ja    = fn(string $k) => fn(array $row) => !empty($row[$k]) ? 'ja' : '';
+
+$spaltenListe = [   // wie die Tabelle der Liste (Bildspalte lassen wir weg)
+    'Bezeichnung' => $feld('Bezeichnung'), 'Kategorie' => $feld('KategorieName'), 'Jahr' => $feld('Jahr'),
+    'Original/Homebrew' => $feld('Original/Homebrew'), 'Material' => $feld('MaterialName'), 'Zustand' => $feld('ZustandName'),
+    'Verpackung' => $feld('VerpackungName'),
+];
+$spaltenAlles = [];
+if (!$is_guest) {
+    $spaltenListe += [
+        'Standort' => $feld('StandortName'), 'Box' => $feld('BoxName'), 'Einkaufsdatum' => $datum('Einkaufsdatum'),
+        'Getestet am' => $datum('Getestet am'), 'Getestet Status' => $feld('Getestet Status'), 'Wert' => $geld('Wert'),
+    ];
+    // Vollständiger Export: alle Felder der Sammlung. Neues Feld in Sammlung = Zeile hier (Beschriftungen wie in view.php)
+    $spaltenAlles = [
+        'ID' => $feld('ID'), 'Bezeichnung' => $feld('Bezeichnung'), 'Anzahl' => $feld('Anzahl'), 'Kategorie' => $feld('KategorieName'),
+        'Jahr' => $feld('Jahr'), 'Hersteller' => $feld('HerstellerName'), 'Publisher' => $feld('PublisherName'),
+        'Original/Homebrew' => $feld('Original/Homebrew'), 'Material' => $feld('MaterialName'), 'Zustand' => $feld('ZustandName'),
+        'Seriennummer' => $feld('Seriennummer'), 'Barcode' => $feld('Barcode'), 'ISBN' => $feld('ISBN'),
+        'Originalverpackung dabei' => $feld('Verpackung Status'), 'Verpackung' => $feld('VerpackungName'),
+        'Datenträger vorhanden' => $feld('Datenträger Status'), 'Datenträger' => $feld('DatentraegerName'),
+        'Anleitung dabei' => $feld('Anleitung Status'), 'Sonstiges dabei' => $ja('Sonstiges'), 'Sonstiges Beschreibung' => $feld('Sonstiges Beschreibung'),
+        'Standort' => $feld('StandortName'), 'Box' => $feld('BoxName'), 'Gehört zu' => $feld('GehoertZu'), 'Zum Verkauf' => $ja('Zum Verkauf'),
+        'Einkaufsdatum' => $datum('Einkaufsdatum'), 'Verkäufer' => $feld('VerkaeuferName'), 'Einkaufspreis' => $geld('Einkaufspreis'), 'Wert' => $geld('Wert'),
+        'Getestet am' => $datum('Getestet am'), 'Getestet Status' => $feld('Getestet Status'),
+        'Beschreibung' => $feld('Beschreibung'), 'Bild' => $feld('SammlungBild1'), 'Link zum Blog' => $feld('Link zum Blog'), 'Link zu YouTube' => $feld('Link zu YouTube'),
+        'Erstellt am' => $zeit('Erstellt_am'), 'Geändert am' => $zeit('Geaendert_am'),
+        // Altspalten (in der App nicht mehr sichtbar, entfallen mit D12): unveränderter Inhalt als Sicherung
+        'Alt: Originalverpackung' => $feld('Originalverpackung'), 'Alt: Anleitung' => $feld('Anleitung'), 'Alt: Datenträger vorhanden' => $feld('Datenträger vorhanden'),
+        'Alt: Datenträgertest' => $feld('Datentraegertest'), 'Alt: Testdatum' => $feld('Testdatum'), 'Alt: Testergebnis' => $feld('Testergebnis'),
+    ];
+}
+$spalten = $voll ? $spaltenAlles : $spaltenListe;
+
 // Gast-Export ist auf GUEST_EXPORT_MAX_ROWS Zeilen begrenzt (int aus Konfiguration, kein Benutzerwert)
 $limit_sql = $is_guest ? ' LIMIT ' . guest_export_max_rows() : '';
 
@@ -89,12 +129,10 @@ if (($_GET['download'] ?? '') !== '1') {
     }
     if (($_GET['verkauf'] ?? '') === '1') $aktiv[] = ['Zum Verkauf', 'ja'];
 
-    $backParams = $_GET; unset($backParams['download']);
-    $dlParams = $_GET; $dlParams['download'] = '1';
+    $backParams = $_GET; unset($backParams['download'], $backParams['umfang']);
+    $dlParams = $backParams + ['download' => '1'];
     $isMuseum = !empty($_SESSION['museum_mode']);
     $navOpt = ['is_guest' => $is_guest, 'is_admin' => is_admin(), 'museum' => $isMuseum, 'export' => !$isMuseum, 'params' => $backParams];
-    $spalten = ['Bezeichnung', 'Kategorie', 'Jahr', 'Original/Homebrew', 'Material', 'Zustand', 'Verpackung'];
-    if (!$is_guest) { array_push($spalten, 'Standort', 'Box', 'Einkaufsdatum', 'Getestet am', 'Getestet Status', 'Wert'); }
     ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -124,13 +162,25 @@ if (($_GET['download'] ?? '') !== '1') {
 
     <h3 class="ex-h3">Format</h3>
     <p>CSV (Semikolon, UTF-8) – öffnet direkt in Excel.</p>
-    <p class="v-unter">Spalten: <?= $e(implode(', ', $spalten)) ?>.</p>
+    <p class="v-unter">Spalten: <?= $e(implode(', ', array_keys($spaltenListe))) ?>.</p>
 
     <div class="v-knoepfe ex-knoepfe">
       <a class="btn save" href="export.php?<?= $e(http_build_query($dlParams)) ?>"><?= icon('export') ?> Herunterladen</a>
       <a class="btn" href="index.php?<?= $e(http_build_query($backParams)) ?>"><?= icon('back') ?> Zurück zur Liste</a>
     </div>
   </section>
+
+  <?php if ($spaltenAlles): ?>
+  <section class="v-karte" aria-labelledby="h_alles">
+    <h2 id="h_alles">Vollständiger Export</h2>
+    <p>Dieselben Einträge mit allen <?= count($spaltenAlles) ?> Feldern, zum Beispiel für die Versicherung oder als lesbare Sicherung. Die Datei enthält auch Preise, Standorte und Seriennummern.</p>
+    <p class="v-unter">Spalten: <?= $e(implode(', ', array_keys($spaltenAlles))) ?>.</p>
+    <p class="v-unter">Excel zeigt lange Barcodes beim direkten Öffnen gekürzt an (z. B. 4,00668E+12) und lässt führende Nullen weg. In der Datei stehen sie vollständig: in Excel über „Daten“, „Aus Text/CSV“ öffnen und die Spalte Barcode als Text einlesen.</p>
+    <div class="v-knoepfe ex-knoepfe">
+      <a class="btn" href="export.php?<?= $e(http_build_query($dlParams + ['umfang' => 'alles'])) ?>"><?= icon('export') ?> Alles herunterladen</a>
+    </div>
+  </section>
+  <?php endif; ?>
 </main>
 </body>
 </html>
@@ -139,6 +189,13 @@ if (($_GET['download'] ?? '') !== '1') {
 }
 
 // ---------- Daten (wie index.php; gleiche Joins für „sprechende“ Namen) ----------
+// Zusätzliche Namen für den vollständigen Export als Unterabfragen: So bleiben Spaltennamen in WHERE und ORDER BY eindeutig.
+$mehr_sql = !$voll ? '' : ",
+    (SELECT h.Hersteller  FROM Hersteller h    WHERE h.ID = Sammlung.Hersteller)   AS HerstellerName,
+    (SELECT p.Publisher   FROM Publisher p     WHERE p.ID = Sammlung.Publisher)    AS PublisherName,
+    (SELECT v.`Verkäufer` FROM `Verkäufer` v   WHERE v.ID = Sammlung.`Verkäufer`)  AS VerkaeuferName,
+    (SELECT d.Datentrager FROM Datentraeger d  WHERE d.ID = Sammlung.Datentraeger) AS DatentraegerName,
+    (SELECT CONCAT(g.Bezeichnung, ' (#', g.ID, ')') FROM Sammlung g WHERE g.ID = Sammlung.VerbautIn) AS GehoertZu";
 $sql = "
   SELECT
     Sammlung.*,
@@ -147,7 +204,7 @@ $sql = "
     Zustand.Zustand       AS ZustandName,
     Verpackung.Verpackung AS VerpackungName,
     Standort.Standort     AS StandortName,
-    Box.Box               AS BoxName
+    Box.Box               AS BoxName$mehr_sql
   FROM Sammlung
   LEFT JOIN Kategorie  ON Sammlung.Kategorie  = Kategorie.ID
   LEFT JOIN Material   ON Sammlung.Material   = Material.ID
@@ -159,19 +216,6 @@ $sql = "
   ORDER BY $order_by$limit_sql
 ";
 $res = db_select($conn, $sql, $flt['types'], $flt['values']);
-
-// ---------- CSV-Header je nach Rolle (wie Tabellenliste; Bildspalte lassen wir weg) ----------
-$headers = [
-  'Bezeichnung','Kategorie','Jahr','Original/Homebrew','Material','Zustand','Verpackung'
-];
-if (!$is_guest){
-  $headers[] = 'Standort';
-  $headers[] = 'Box';
-  $headers[] = 'Einkaufsdatum';
-  $headers[] = 'Getestet am';
-  $headers[] = 'Getestet Status';
-  $headers[] = 'Wert';
-}
 
 // ---------- Dynamischen Dateinamen bauen ----------
 $parts = [];
@@ -202,7 +246,7 @@ $add('sort',       ($sort ?? null) . '-' . ($dir ?? 'asc'));
 
 $suffix   = implode('_', $parts);
 $suffix   = mb_substr($suffix, 0, 200);
-$filename = "sammlung_{$suffix}.csv";
+$filename = 'sammlung_' . ($voll ? 'vollstaendig_' : '') . $suffix . '.csv';
 
 // ---------- Ausgabe vorbereiten: CSV (UTF-8 BOM + Semikolon) ----------
 header('Content-Type: text/csv; charset=UTF-8');
@@ -217,32 +261,11 @@ $out = fopen('php://output','w');
 $delimiter = ';'; // DE-Excel
 
 // Kopfzeile
-fputcsv($out, $headers, $delimiter, '"', '');
+fputcsv($out, array_keys($spalten), $delimiter, '"', '');
 
 // Zeilen
 while ($row = $res->fetch_assoc()){
-  $line = [
-    $row['Bezeichnung']     ?? '',
-    $row['KategorieName']   ?? '',
-    $row['Jahr']            ?? '',
-    $row['Original/Homebrew'] ?? '',
-    $row['MaterialName']    ?? '',
-    $row['ZustandName']     ?? '',
-    $row['VerpackungName']  ?? '',
-  ];
-
-  if (!$is_guest){
-    $line[] = $row['StandortName'] ?? '';
-    $line[] = $row['BoxName'] ?? '';
-    $ed = (!empty($row['Einkaufsdatum']) && $row['Einkaufsdatum']!=='0000-00-00')
-            ? date('d.m.Y', strtotime($row['Einkaufsdatum'])) : '';
-    $line[] = $ed;
-    $gd = (!empty($row['Getestet am']) && $row['Getestet am']!=='0000-00-00')
-            ? date('d.m.Y', strtotime($row['Getestet am'])) : '';
-    $line[] = $gd;
-    $line[] = $row['Getestet Status'] ?? '';
-    $line[] = fmt_dec($row['Wert'] ?? null);
-  }
+  $line = array_map(fn($wert) => $wert($row), array_values($spalten));
 
   // Zeilenumbrüche für CSV/Excel glätten und Formel-Injection verhindern (=, +, -, @ am Anfang)
   foreach ($line as &$v) {

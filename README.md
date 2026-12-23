@@ -29,7 +29,7 @@ Eine selbstgebaute Web-Anwendung (PHP/MySQL) zur Verwaltung einer physischen Sam
 - Suchfelder mit Vorschlagsliste statt langer Auswahllisten (auch bei tausenden Einträgen schnell)
 - Einkaufslisten-Verwaltung (`einkauf.php`) mit Filtern, Stand-Schaltern (Foto, DB, Web), Kickstarter-Lieferdatum und Direktübernahme in die Sammlung
 - Gast-Modus (Nur-Lese-Ansicht ohne sensible Felder wie Wert/Einkaufspreis, siehe [Gastzugang](#gastzugang))
-- CSV-Export der aktuell gefilterten/sortierten Liste (mit Hinweis auf die aktiven Filter; für Gäste standardmäßig aus)
+- CSV-Export der aktuell gefilterten/sortierten Liste, für Admins auch vollständig mit allen Feldern (mit Hinweis auf die aktiven Filter; für Gäste standardmäßig aus)
 - **Kategorie-Hierarchie** (Marke → Plattform → Spiele/Anwendungen): Filter „inkl. Unterkategorien“ (z. B. alles von Sinclair), Baum in der Kategorie-Auswahl und eigene Pflegeseite
 - **Stammdaten-Pflege** (Hersteller, Publisher, Verkäufer, Material, Standort, Box, …) mit Schutz vor Dubletten, Anzeige der Verwendung und Zusammenführen doppelter Einträge
 - **Boxen** als eigene Stammdaten („Box 1“, „Regal“) statt freier Zahl, mit Filter und Anzeige in Liste, Detail und Export

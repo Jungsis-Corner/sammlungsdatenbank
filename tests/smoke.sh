@@ -213,6 +213,13 @@ curl -s -b "$J" -o /dev/null -w "%{redirect_url}" "$B/museum/start.php" | grep -
 [ "$(curl -s -o /dev/null -w "%{http_code}" "$B/assets/zxing-0.19.2.min.js?v=1")" = 200 ] && ok || bad "assets/zxing-0.19.2.min.js fehlt"
 curl -s "$B/assets/edit.js" | grep -q "s.src *= *'https\?:" && bad "edit.js lädt ein fremdes Skript" || ok
 
+# ---------- Export: Listenspalten und vollständiger Export (nur Admin) ----------
+curl -s -b "$J" "$B/export.php?download=1&hersteller=1" | head -1 | grep -q 'Bezeichnung;Kategorie;Jahr;Original/Homebrew;Material;Zustand;Verpackung;Standort;Box;Einkaufsdatum;"Getestet am";"Getestet Status";Wert' && ok || bad "export.php: Spalten der Liste haben sich geändert"
+curl -s -b "$J" "$B/export.php?download=1&umfang=alles&q=a" > "$O"
+head -1 "$O" | grep -q 'ID;Bezeichnung;.*Hersteller;Publisher;.*Barcode;.*Einkaufspreis;.*Beschreibung' && ok || bad "vollständiger Export: Spalten fehlen"
+[ "$(wc -l < "$O")" = "$(curl -s -b "$J" "$B/export.php?download=1&q=a" | wc -l)" ] && ok || bad "vollständiger Export: andere Zeilenzahl als der Export der Liste"
+curl -s -b "$G" "$B/export.php?download=1&umfang=alles" | grep -q 'Einkaufspreis' && bad "Gast bekommt den vollständigen Export" || ok
+
 # ---------- Unbekannte IDs ----------
 check "$J" "edit.php unbekannte ID" "$B/edit.php?id=99999999" 404
 check "$J" "einkauf_edit.php unbekannte ID" "$B/einkauf_edit.php?id=99999999" 404
