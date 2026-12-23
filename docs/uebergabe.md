@@ -1,6 +1,7 @@
 # Übergabe: Stand der Überarbeitung
 
-Stand: 17.10.2026, nach Abschluss von D11, Phase 3 (außer B5/B6), Phase 4 und **Phase 5 (UI/UX, Wellen 5a bis 5e)** (zweiter Rechner, WSL). Dieses Dokument ist für eine neue Claude-Code-Sitzung gedacht.
+Stand: 23.12.2026. Alle Phasen des Überarbeitungsplans (1 bis 7) sind abgeschlossen, dazu der Zeitschriftenindex und die Pakete aus der Projektprüfung (Abschnitt 3). Offen ist nur **D12**.
+Dieses Dokument ist für eine neue Claude-Code-Sitzung gedacht.
 Es enthält **keine** Zugangsdaten, keine Namen von Personen und keine Serveradressen.
 
 ## 1. Einstieg in eine neue Sitzung
@@ -18,16 +19,16 @@ Die Plandatei ist **nicht im Repo** (siehe Abschnitt 3) und muss auf dem Rechner
    - `docs/Überarbeitungsplan Sammlungsdatenbank.md` (bleibt lokal, nie committen)
    - `docs/bestand/` (Sammlungsdaten, nie committen): u. a. `dump.sql` (Live-Stand vom 13.10.2026 vor D3), `kategorie_mapping_vorschlag.csv` (freigegebene Zuordnung, nur zur Nachvollziehbarkeit), `05_dubletten.csv`, `06_kategorien.csv`, `werkzeuge/`
 3. Die lokale **Testumgebung** (Abschnitt 6) existiert nur auf dem WSL-Rechner (Wegwerf-MySQL, App-Kopie) und wird bei Bedarf neu aufgebaut. Für reine Doku- oder Planarbeit ist sie nicht nötig.
-4. Der Server ist auf dem Stand von `main` (alle Uploads und Migrationen bis D10 sind bestätigt, D11 ist reine Dokumentation). Ein Upload steht nicht aus.
-5. Nächster Schritt: Phase 5 (UI/UX und Responsive Design) planen. **HSTS** frühestens am 20.10.2026 auf ein Jahr (eigener Schritt in der Root-`.htaccess`). Zurückgestellt: B5/B6 (Phase 3), D12. D12 (Altlasten) frühestens nach vier Wochen Stabilisierung.
+4. Der Server ist auf dem Stand von `main`, sofern Abschnitt 3 nichts anderes sagt.
+5. Nächster Schritt: D12 (Altlasten), nur nach einem Export durch Jungsi und mit eigener Freigabe.
 
 ## 2. Wo wir stehen
 
 | Phase | Stand |
 | --- | --- |
-| 1 Sicherheit | S1 bis S8 sind umgesetzt, gemergt und auf dem Server. S9 (CSP ohne `unsafe-inline`) kommt laut Plan erst nach Phase 5 |
+| 1 Sicherheit | S1 bis S9 abgeschlossen und auf dem Server |
 | 2 Datenbank | **D1 bis D11 sind abgeschlossen**, alles gemergt und auf dem Server (Code hochgeladen, Migrationen bis `2026-10-13_08_kategorie_hierarchie.sql` eingespielt und geprüft). Offen: **D12** (Altlasten, nur mit deiner Freigabe nach einem Export) |
-| 3 bis 7 | nicht begonnen |
+| 3 bis 7 | abgeschlossen (Bilder, Leistung, UI/UX, Barrierefreiheit, Tests), Einzelheiten in Abschnitt 7 |
 
 Eingespielte Migrationen (Live): `0000_login_log`, `2026-10-13_01_login_versuche`, `_02_schema_migrations`, `_03_bereinigung`, `_04_typen`,
 `_05_lookup_unique`, `_06_geld`, `_07_fremdschluessel`, `_08_kategorie_hierarchie`, `2026-10-14_01_bild_pfade`, `2026-12-11_01_magazin_artikel` (Zeitschriftenindex). `schema.sql` bildet diesen Stand ab (geprüft: Struktur
@@ -35,7 +36,7 @@ identisch zu einer Datenbank aus Live-Dump plus allen Migrationen).
 
 Sicherungstabellen auf dem Server (bleiben bis D12): `bak_d3_*`, `bak_d6_geld`, `bak_d9_kategorie`, `bak_b2_bild`.
 
-Git-Stand: `main` = `origin/main` (Stand nach D11). Tags `vor-phase-1` und `vor-phase-2` sind auf GitHub. Auf dem zweiten Rechner (WSL) sind alle
+Tags `vor-phase-1` und `vor-phase-2` sind auf GitHub. Auf dem zweiten Rechner (WSL) sind alle
 erledigten lokalen Branches gelöscht; auf GitHub gibt es die Branches `d3-…` bis `d11-…` noch (alle in `main` enthalten, können mit
 `git push origin --delete <name>` entfernt werden, wenn gewünscht). Auf dem anderen Rechner alte lokale Branches mit `git branch -d` aufräumen.
 

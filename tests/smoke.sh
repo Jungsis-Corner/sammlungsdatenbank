@@ -200,6 +200,19 @@ for p in index.php statistik.php; do
   { grep -q 'class="bottomnav"' "$O" && ! grep -q 'href="einkauf.php"\|<span>Hinzufügen</span>' "$O"; } && ok || bad "Gast $p: untere Leiste fehlt oder zeigt Admin-Punkte"
 done
 
+# ---------- Museumseinstieg: neue Sitzungs-ID, noindex, danach Museumsansicht ----------
+M="$TMP/jar_museum"; rm -f "$M"
+curl -s -c "$M" -b "$M" -o /dev/null "$B/login.php"; alt=$(awk '/PHPSESSID/{print $7}' "$M")
+curl -s -c "$M" -b "$M" -D "$O" -o /dev/null "$B/museum/start.php"; neu=$(awk '/PHPSESSID/{print $7}' "$M")
+{ [ -n "$neu" ] && [ "$alt" != "$neu" ]; } && ok || bad "museum/start.php vergibt keine neue Sitzungs-ID"
+grep -qi '^x-robots-tag: noindex' "$O" && ok || bad "museum/start.php ohne noindex"
+curl -s -b "$M" "$B/index.php?museum=1" | grep -q 'Museum beenden' && ok || bad "Museumsansicht nach museum/start.php fehlt"
+curl -s -b "$J" -o /dev/null -w "%{redirect_url}" "$B/museum/start.php" | grep -q 'museum=1' && bad "Admin wird in den Museum-Modus geschickt" || ok
+
+# ---------- Barcode-Bibliothek liegt lokal, keine fremden Skripte ----------
+[ "$(curl -s -o /dev/null -w "%{http_code}" "$B/assets/zxing-0.19.2.min.js?v=1")" = 200 ] && ok || bad "assets/zxing-0.19.2.min.js fehlt"
+curl -s "$B/assets/edit.js" | grep -q "s.src *= *'https\?:" && bad "edit.js lädt ein fremdes Skript" || ok
+
 # ---------- Unbekannte IDs ----------
 check "$J" "edit.php unbekannte ID" "$B/edit.php?id=99999999" 404
 check "$J" "einkauf_edit.php unbekannte ID" "$B/einkauf_edit.php?id=99999999" 404

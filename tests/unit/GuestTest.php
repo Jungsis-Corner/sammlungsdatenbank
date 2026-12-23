@@ -32,4 +32,18 @@ final class GuestTest extends TestCase
         }
         $this->assertSame(['sort' => ['x']], guest_clean_params(['sort' => ['x']]));
     }
+
+    public function testIsBot(): void
+    {
+        foreach (['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'curl/8.5.0', 'facebookexternalhit/1.1', ''] as $ua) {
+            $this->assertTrue(is_bot($ua), $ua);
+        }
+        foreach ([
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
+            'Mozilla/5.0 (Linux; Android 13; CUBOT NOTE 50) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+        ] as $ua) {
+            $this->assertFalse(is_bot($ua), $ua);
+        }
+    }
 }

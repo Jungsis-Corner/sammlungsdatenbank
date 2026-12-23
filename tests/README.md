@@ -10,12 +10,14 @@ Entwicklungsmaterial: **gehört nicht auf den Server** (nicht per FileZilla hoch
 | `db_checks.sql` | T3: nur lesende Datenbankprüfungen (verwaiste Verweise, 0 statt NULL, Geld, Kategorie-Pfade, Dubletten, Bilder, Struktur); auch in phpMyAdmin ausführbar |
 | `filter_check.sh` | T4: Trefferzahl in Liste, Export und unabhängiger SQL-Zählung für 23 feste Filter |
 | `sort_check.sh` | „Nächster“ in Detail und Bearbeiten sowie der Export folgen der Liste (14 Sortierungen, beide Richtungen); ebenso das Blättern im Einkauf mit Filtern |
-| `unit.sh` | PHPUnit-Unit-Tests (139) für `inc_format`, `inc_filter`, `inc_image`, `inc_security`, `inc_edit`, `inc_magazin`; ohne Datenbank und ohne Webserver, Einzelfälle statt ganzer Seiten (siehe unten) |
+| `unit.sh` | PHPUnit-Unit-Tests für `inc_format`, `inc_filter`, `inc_image`, `inc_security`, `inc_edit`, `inc_magazin`, `inc_guest`, `inc_einkauf`; ohne Datenbank und ohne Webserver, Einzelfälle statt ganzer Seiten (siehe unten) |
 | `../docs/abnahme.md` | T5/T6: manuelle Abnahme (Gerätematrix, Tastatur/VoiceOver, Lighthouse) |
 
 ## Unit-Tests (PHPUnit)
 
-`tests/unit.sh` startet PHPUnit 12 (`tests/unit/*Test.php`, Konfiguration `phpunit.xml`). Das Skript kopiert nur die sechs `inc_*.php` in einen Temp-Ordner mit leerer Test-`config.php` (die echte wird nie gelesen) und braucht weder MySQL noch den PHP-Server. Einzelne Klasse: `tests/unit.sh --filter FilterTest`.
+GitHub führt sie bei jedem Push zusammen mit `php -l` und `node --check` aus (`.github/workflows/pruefung.yml`, feste PHPUnit-Version mit Prüfsumme, ohne Zugangsdaten).
+
+`tests/unit.sh` startet PHPUnit 12 (`tests/unit/*Test.php`, Konfiguration `phpunit.xml`). Das Skript kopiert nur diese acht `inc_*.php` in einen Temp-Ordner mit leerer Test-`config.php` (die echte wird nie gelesen) und braucht weder MySQL noch den PHP-Server. Einzelne Klasse: `tests/unit.sh --filter FilterTest`.
 
 Einmalig einrichten:
 

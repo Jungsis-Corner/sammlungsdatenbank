@@ -1,6 +1,6 @@
 # Sammlungsdatenbank
 
-Eine selbstgebaute Web-Anwendung (PHP/MySQL) zur Verwaltung einer physischen Sammlung – ursprünglich für eine Retro-Computing-/Gaming-Sammlung mit über 1.300 Objekten entwickelt (Heimcomputer, Konsolen, Handhelds, Spiele, Zubehör, Literatur).
+Eine selbstgebaute Web-Anwendung (PHP/MySQL) zur Verwaltung einer physischen Sammlung – ursprünglich für eine Retro-Computing-/Gaming-Sammlung mit rund 3.800 Objekten entwickelt (Heimcomputer, Konsolen, Handhelds, Spiele, Zubehör, Literatur).
 
 📖 Hintergrund & Entwicklungs-Changelog: [jungsi.de/datenbank-changelog](https://www.jungsi.de/datenbank-changelog/)
 
@@ -47,7 +47,7 @@ Dieses Projekt ist **aus einem konkreten, persönlichen Anwendungsfall gewachsen
 - Getestet auf klassischem Shared-Hosting (Apache + PHP + MySQL). Für andere Umgebungen (nginx, Docker, …) sind ggf. Anpassungen an `.htaccess` nötig.
 - Die PWA-Konfiguration (`sw.js`) enthält fest eincodierte Pfade (`/sammlung/…`), die beim Fork an den eigenen Installationsort angepasst werden müssen.
 - Anwendungstitel, Museum-Titel und PWA-App-Name sind zentral in `config.php` als `APP_TITLE`, `APP_TITLE_MUSEUM`, `APP_PWA_NAME` und `APP_PWA_SHORT_NAME` definiert (`manifest.php` und `index.php` lesen diese Werte automatisch aus).
-- Tests: Skripte in [`tests/`](tests/README.md) (Smoke-Test, Filter-Gleichheit, Datenbankprüfungen) laufen lokal gegen eine Testkopie mit Wegwerf-Datenbank. Es gibt kein Test-Framework; die manuelle Abnahme steht in `docs/abnahme.md`.
+- Tests: Skripte in [`tests/`](tests/README.md) (Smoke-Test, Filter-Gleichheit, Datenbankprüfungen) laufen lokal gegen eine Testkopie mit Wegwerf-Datenbank. Dazu kommen Unit-Tests mit PHPUnit (`tests/unit.sh`), die GitHub bei jedem Push zusammen mit einer Syntaxprüfung ausführt (`.github/workflows/pruefung.yml`); die manuelle Abnahme steht in `docs/abnahme.md`.
 - Geldbeträge werden als `DECIMAL(10,2)` gespeichert, die Eingabe akzeptiert Komma oder Punkt (`inc_format.php`).
 
 Betrachte es als **Vorlage zum Forken und Anpassen**, nicht als fertiges Produkt zum 1:1-Deployen.
@@ -96,7 +96,7 @@ Dann gibt es im Bearbeiten-Formular unter dem Bildfeld die Knöpfe „Bild hochl
 
 ### Sicherheitsheader (`.htaccess`)
 
-Die `.htaccess` setzt strenge Sicherheitsheader: eine Content-Security-Policy **ohne `unsafe-inline`** (alle Seiten kommen ohne Inline-CSS und -JS aus; neuer Code darf keine Inline-Stile, `onclick` oder Inline-Skripte enthalten), `X-Frame-Options`, `Referrer-Policy`, eine Permissions-Policy (Kamera nur für die App) und HSTS. Bilder von fremden `https`-Adressen sind erlaubt; der Barcode-Fallback lädt eine Bibliothek von `unpkg.com`. **HSTS** steht auf einem Jahr (`max-age=31536000`, ohne `includeSubDomains`). Das gilt für die ganze Domain; sorge vorher dafür, dass alles darunter über `https://` erreichbar ist, oder setze den Wert in der `.htaccess` kleiner (z. B. `300`).
+Die `.htaccess` setzt strenge Sicherheitsheader: eine Content-Security-Policy **ohne `unsafe-inline`** (alle Seiten kommen ohne Inline-CSS und -JS aus; neuer Code darf keine Inline-Stile, `onclick` oder Inline-Skripte enthalten), `X-Frame-Options`, `Referrer-Policy`, eine Permissions-Policy (Kamera nur für die App) und HSTS. Bilder von fremden `https`-Adressen sind erlaubt; Skripte kommen nur von der eigenen Seite (auch die Barcode-Bibliothek ZXing, `assets/zxing-0.19.2.min.js`, Apache-Lizenz). **HSTS** steht auf einem Jahr (`max-age=31536000`, ohne `includeSubDomains`). Das gilt für die ganze Domain; sorge vorher dafür, dass alles darunter über `https://` erreichbar ist, oder setze den Wert in der `.htaccess` kleiner (z. B. `300`).
 
 ### Bestehende Installation aktualisieren
 
