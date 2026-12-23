@@ -161,13 +161,18 @@ function igdb_summary(string $title, array $platformIds = []): ?array {
     return $data;
   };
 
-  // 1) Exakter Name + sinnvolle Kategorien
+  // Art des Eintrags (game_type; das frühere Feld category ist bei IGDB veraltet): Hauptspiel zuerst, dann Portierung, Paket, Update,
+  // danach der Rest (Erweiterungen, Mods …). Nur Rangfolge statt Filter, damit fehlende oder neue Werte keine Treffer kosten.
+  $typRang = fn(array $g): int => match ($g['game_type'] ?? null) { 0 => 0, 11, 13, 14 => 1, default => 2 };
+
+  // 1) Exakter Name
   $q1 = <<<Q
-fields name,summary,storyline,platforms,slug,first_release_date,category;
-where name = "$titleEsc" & category = (0,11,13,14){$wherePlatforms};
-limit 5;
+fields name,summary,storyline,platforms,slug,first_release_date,game_type;
+where name = "$titleEsc"{$wherePlatforms};
+limit 20;
 Q;
   if ($d = $call($q1, 'Q1 exact')) {
+    usort($d, fn($a, $b) => $typRang($a) <=> $typRang($b));   // stabil: sonst Reihenfolge von IGDB
     foreach ($d as $g) {
       $desc = $g['summary'] ?? '';
       if (!$desc) $desc = $g['storyline'] ?? '';
@@ -181,7 +186,7 @@ Q;
 
   // 2) Fallback: Suche + Heuristik
   $q2 = <<<Q
-fields name,summary,storyline,platforms,slug,first_release_date,category;
+fields name,summary,storyline,platforms,slug,first_release_date,game_type;
 search "$titleEsc";
 limit 25;
 Q;
@@ -196,16 +201,15 @@ Q;
   };
   $needle = $norm($title);
 
-  usort($d, function($a,$b) use($title,$needle,$norm){
+  usort($d, function($a,$b) use($title,$needle,$norm,$typRang){
     $aName = $a['name'] ?? ''; $bName = $b['name'] ?? '';
     $aExact = strcasecmp($aName, $title) === 0 ? 0 : 1;
     $bExact = strcasecmp($bName, $title) === 0 ? 0 : 1;
     $aNorm  = $norm($aName) === $needle ? 0 : 1;
     $bNorm  = $norm($bName) === $needle ? 0 : 1;
-    $catRank = fn($g)=> (($g['category'] ?? 999) === 0) ? 0 : 1;
     $aDate = $a['first_release_date'] ?? PHP_INT_MAX;
     $bDate = $b['first_release_date'] ?? PHP_INT_MAX;
-    return [$aExact,$aNorm,$catRank($a),$aDate] <=> [$bExact,$bNorm,$catRank($b),$bDate];
+    return [$aExact,$aNorm,$typRang($a),$aDate] <=> [$bExact,$bNorm,$typRang($b),$bDate];
   });
 
   // Weicher Plattformfilter
@@ -378,7 +382,7 @@ function igdb_import_action(mysqli $conn, int $id, ?array $data): void {
         ));
         error_log('[edit.php IGDB] ' . $diag);
     }
-    $_SESSION['flash_msg']  = $msg;
+    flash_set($msg, 'info');
     $_SESSION['flash_diag'] = $diag;
 
     // Zurück zur Seite (PRG), ohne Meldungstext in der URL
