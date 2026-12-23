@@ -190,6 +190,16 @@ curl -s -b "$J" "$B/index.php?q=SMOKE-$$" | grep -q "Keine Treffer" && ok || bad
 curl -s -b "$J" -o "$O" --data-urlencode "csrf=$TOK" -d "id=0" -d "Bezeichnung=SMOKE-$$" -d "Preis=abc" -d "Notizen=Notiz-$$" "$B/einkauf_edit.php"
 { grep -q "kein gültiger Betrag" "$O" && grep -q "Notiz-$$" "$O"; } && ok || bad "einkauf_edit.php: Meldung oder Eingaben fehlen"
 
+# ---------- Untere Leiste (Handy): genau einmal je Seite, mit nav.js; Gäste ohne Einkäufe und Hinzufügen ----------
+for p in index.php einkauf.php statistik.php zeitschriften.php einstellungen.php export.php manage_material.php manage_kategorie.php bildpruefung.php magazin_pruefung.php; do
+  curl -s -b "$J" -o "$O" "$B/$p"
+  { [ "$(grep -o 'class="bottomnav"' "$O" | wc -l)" = 1 ] && grep -q 'assets/nav.js?v=' "$O" && grep -q 'href="einkauf.php"' "$O"; } && ok || bad "$p: untere Leiste, nav.js oder „Einkäufe“ fehlt"
+done
+for p in index.php statistik.php; do
+  curl -s -b "$G" -o "$O" "$B/$p"
+  { grep -q 'class="bottomnav"' "$O" && ! grep -q 'href="einkauf.php"\|<span>Hinzufügen</span>' "$O"; } && ok || bad "Gast $p: untere Leiste fehlt oder zeigt Admin-Punkte"
+done
+
 # ---------- Unbekannte IDs ----------
 check "$J" "edit.php unbekannte ID" "$B/edit.php?id=99999999" 404
 check "$J" "einkauf_edit.php unbekannte ID" "$B/einkauf_edit.php?id=99999999" 404
