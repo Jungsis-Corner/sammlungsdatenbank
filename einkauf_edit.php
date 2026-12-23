@@ -127,8 +127,8 @@ function insert_or_update(mysqli $conn, int $id, array $v): int {
   $verk  = (int)($v['Verkaeufer'] ?? 0);
   $menge = max(1, (int)($v['Menge'] ?? 1));
 
-  $bestell = trim((string)($v['Bestelldatum'] ?? ''));
-  $liefer  = trim((string)($v['Lieferdatum'] ?? ''));
+  $bestell = (string)parse_datum($v['Bestelldatum'] ?? '');   // leer/ungültig -> NULL
+  $liefer  = (string)parse_datum($v['Lieferdatum'] ?? '');
   $bez     = trim((string)($v['Bezeichnung'] ?? ''));
   $notiz   = trim((string)($v['Notizen'] ?? ''));
 
@@ -139,7 +139,7 @@ function insert_or_update(mysqli $conn, int $id, array $v): int {
   $web  = (int)($v['Foto_Website'] ?? 0);
 
   $kickstarter = (int)($v['Kickstarter'] ?? 0);
-  $kick_liefer = trim((string)($v['Kickstarter_Lieferdatum'] ?? ''));
+  $kick_liefer = (string)parse_datum($v['Kickstarter_Lieferdatum'] ?? '');
 
   if (!$kickstarter) {
     $kick_liefer = '';
@@ -190,50 +190,68 @@ function insert_or_update(mysqli $conn, int $id, array $v): int {
   }
 }
 
-$msg = '';
+$msg     = '';
+$fehler  = [];      // Feldname => Meldung
+$eingabe = null;    // nicht gespeicherte Formularwerte
+$texte   = [];      // sichtbarer Text der Suchfelder
+
+/** Formularwerte aus $_POST oder einem Entwurf. */
+function einkauf_formularwerte(mysqli $conn, array $p): array {
+  $t = fn(string $k, string $standard = ''): string => (string)($p[$k] ?? $standard);
+  return [
+    'Bestelldatum'            => $t('Bestelldatum'),
+    'Bezeichnung'             => $t('Bezeichnung'),
+    'Kategorie'               => resolve_lookup_id($conn, 'Kategorie', 'Kategorie', $t('Kategorie'), $t('Kategorie_text')),
+    'Verkaeufer'              => resolve_lookup_id($conn, 'Verkäufer', 'Verkäufer', $t('Verkaeufer'), $t('Verkaeufer_text')),
+    'Preis'                   => $t('Preis'),
+    'Lieferdatum'             => $t('Lieferdatum'),
+    'Menge'                   => $t('Menge', '1'),
+    'Foto_erstellt'           => isset($p['Foto_erstellt']) ? 1 : 0,
+    'DB_Eintrag_erstellt'     => isset($p['DB_Eintrag_erstellt']) ? 1 : 0,
+    'Foto_Website'            => isset($p['Foto_Website']) ? 1 : 0,
+    'Kickstarter'             => isset($p['Kickstarter']) ? 1 : 0,
+    'Kickstarter_Lieferdatum' => $t('Kickstarter_Lieferdatum'),
+    'Notizen'                 => $t('Notizen'),
+  ];
+}
 
 /* =================== POST: speichern =================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  require_post_csrf();
+  if (!csrf_ok() && !same_origin_request()) require_post_csrf();   // bricht ab
 
   $id      = (int)($_POST['id'] ?? 0);
   $backUrl = safe_back_url($_POST['back'] ?? null, 'einkauf.php');
+  $eingabe = einkauf_formularwerte($conn, $_POST);
+  $texte   = ['Kategorie' => (string)($_POST['Kategorie_text'] ?? ''), 'Verkaeufer' => (string)($_POST['Verkaeufer_text'] ?? '')];
 
-  $v = [
-    'Bestelldatum'            => (string)($_POST['Bestelldatum'] ?? ''),
-    'Bezeichnung'             => (string)($_POST['Bezeichnung'] ?? ''),
-    'Kategorie'               => resolve_lookup_id($conn, 'Kategorie', 'Kategorie', (string)($_POST['Kategorie'] ?? ''), (string)($_POST['Kategorie_text'] ?? '')),
-    'Verkaeufer'              => resolve_lookup_id($conn, 'Verkäufer', 'Verkäufer', (string)($_POST['Verkaeufer'] ?? ''), (string)($_POST['Verkaeufer_text'] ?? '')),
-    'Preis'                   => (string)($_POST['Preis'] ?? ''),
-    'Lieferdatum'             => (string)($_POST['Lieferdatum'] ?? ''),
-    'Menge'                   => (string)($_POST['Menge'] ?? '1'),
-    'Foto_erstellt'           => isset($_POST['Foto_erstellt']) ? 1 : 0,
-    'DB_Eintrag_erstellt'     => isset($_POST['DB_Eintrag_erstellt']) ? 1 : 0,
-    'Foto_Website'            => isset($_POST['Foto_Website']) ? 1 : 0,
-    'Kickstarter'             => isset($_POST['Kickstarter']) ? 1 : 0,
-    'Kickstarter_Lieferdatum' => (string)($_POST['Kickstarter_Lieferdatum'] ?? ''),
-    'Notizen'                 => (string)($_POST['Notizen'] ?? ''),
-  ];
+  // „Als NEU speichern“: aktuelle Formularwerte (auch ungespeicherte Änderungen) als neuen Eintrag anlegen
+  $dup  = (($_POST['action'] ?? '') === 'dup') && $id > 0;
+  $neu  = $eingabe;
+  if ($dup && trim($neu['Bezeichnung']) !== '') $neu['Bezeichnung'] = trim($neu['Bezeichnung']) . ' (Kopie)';
+  $fehler = einkauf_validate($neu, $texte);
 
-  if (trim((string)$v['Bezeichnung']) === '') {
-    $msg = 'Bezeichnung darf nicht leer sein.';
+  if (!csrf_ok()) {   // eigene Seite, aber altes Token: inzwischen neu angemeldet (z. B. in einem anderen Tab)
+    $msg = 'Nicht gespeichert: Du hast dich inzwischen neu angemeldet. Die Eingaben sind noch da, bitte noch einmal speichern.';
+  } elseif ($fehler) {
+    $msg = 'Nicht gespeichert. Bitte prüfen:';
   } else {
     try {
-      // „Als NEU speichern“: aktuelle Formularwerte (auch ungespeicherte Änderungen) als neuen Eintrag anlegen
-      $dup = (($_POST['action'] ?? '') === 'dup') && $id > 0;
-      if ($dup) {
-        $id = 0;
-        $v['Bezeichnung'] = trim((string)$v['Bezeichnung']) . ' (Kopie)';
-      }
-      $id = insert_or_update($conn, $id, $v);
+      $neueId = insert_or_update($conn, $dup ? 0 : $id, $neu);
       flash_set($dup ? 'Als neuer Eintrag gespeichert (Kopie).' : 'Gespeichert.', 'success');
-      header('Location: einkauf_edit.php?id='.$id.'&back='.urlencode($backUrl));
+      header('Location: einkauf_edit.php?id='.$neueId.'&back='.urlencode($backUrl));
       exit;
     } catch (mysqli_sql_exception $e) {
       error_log('[einkauf_edit.php] Speichern: ' . $e->getMessage());
-      $msg = 'Fehler: nicht gespeichert (Datenbankfehler, Details im Log).';
+      $msg = 'Fehler: nicht gespeichert (Datenbankfehler, Details im Log). Die Eingaben sind noch da.';
     }
   }
+} elseif (($entwurf = entwurf_holen('einkauf_edit.php', $id)) !== null) {
+  // Beim Speichern war die Anmeldung abgelaufen: Eingaben wieder anzeigen (inc_security.php)
+  $backUrl = safe_back_url($entwurf['back'] ?? null, 'einkauf.php');
+  $eingabe = einkauf_formularwerte($conn, $entwurf);
+  $texte   = ['Kategorie' => (string)($entwurf['Kategorie_text'] ?? ''), 'Verkaeufer' => (string)($entwurf['Verkaeufer_text'] ?? '')];
+  $fehler  = einkauf_validate($eingabe, $texte);
+  $msg     = 'Noch nicht gespeichert: Deine Anmeldung war abgelaufen. Die Eingaben sind wieder da, bitte jetzt speichern.';
 }
 
 /* =================== GET: Datensatz laden =================== */
@@ -260,8 +278,10 @@ if ($id > 0) {
   $stmt->bind_param('i', $id);
   $stmt->execute();
   $row = stmt_fetch_one_assoc($stmt);
-  if ($row) $data = array_merge($data, $row);
+  if (!$row) error_page(404, 'Einkauf nicht gefunden', 'Diesen Einkauf gibt es nicht (mehr). Vielleicht wurde er gelöscht.', 'einkauf.php', 'Zu den Einkäufen');
+  $data = array_merge($data, $row);
 }
+if ($eingabe !== null) $data = array_merge($data, $eingabe);   // nicht gespeicherte Eingaben bleiben im Formular
 
 /* =================== Prev/Next (Blättern) anhand backUrl-Kontext =================== */
 $prevId = 0;
@@ -309,12 +329,12 @@ $selKatLabel = '';
 if ($selKat > 0) {
     $r = db_select($conn, "SELECT Kategorie FROM Kategorie WHERE ID = ?", 'i', [$selKat])->fetch_row();
     if ($r) $selKatLabel = (string)$r[0];
-}
+} elseif ($eingabe !== null) { $selKatLabel = $texte['Kategorie']; }
 $selVLabel = '';
 if ($selV > 0) {
     $r = db_select($conn, "SELECT `Verkäufer` FROM `Verkäufer` WHERE ID = ?", 'i', [$selV])->fetch_row();
     if ($r) $selVLabel = (string)$r[0];
-}
+} elseif ($eingabe !== null) { $selVLabel = $texte['Verkaeufer']; }
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -324,9 +344,9 @@ if ($selV > 0) {
   <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – Sammlung</title>
   <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
-  <script src="/sammlung/assets/edit.js?v=4" defer></script>
+  <script src="/sammlung/assets/edit.js?v=5" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
-  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
+  <link rel="stylesheet" href="/sammlung/assets/edit.css?v=6">
   <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
@@ -353,11 +373,21 @@ if ($selV > 0) {
 <?php if ($msg): ?>
   <div class="msg-box error" role="alert" id="formFehler">
     <?= htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') ?>
+    <?php if ($fehler): ?>
+      <ul>
+        <?php foreach ($fehler as $feld => $text): ?>
+          <li><a href="#f_<?= htmlspecialchars($feld) ?>"><?= htmlspecialchars(['Verkaeufer' => 'Verkäufer', 'Kickstarter_Lieferdatum' => 'Geplantes Lieferdatum'][$feld] ?? $feld) ?></a>: <?= htmlspecialchars($text, ENT_QUOTES, 'UTF-8') ?></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
   </div>
 <?php endif; ?>
 
 <?php
   $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+  // Feldfehler: Klasse am Feld und Meldung darunter (edit.js verknüpft beides mit dem Eingabefeld)
+  $fk = fn(string $k): string => isset($fehler[$k]) ? ' hat-fehler' : '';
+  $ft = fn(string $k): string => isset($fehler[$k]) ? '<p class="feld-fehler" id="fehler_f_' . $k . '">' . $e($fehler[$k]) . '</p>' : '';
   $navLink = function (bool $aktiv, string $href, string $titel, string $inhalt) use ($e): string {
       return '<a class="btn nav' . ($aktiv ? '' : ' disabled') . '" href="' . $e($href) . '"'
            . ($aktiv ? '' : ' aria-disabled="true" tabindex="-1"') . ' title="' . $e($titel) . '">' . $inhalt . '</a>';
@@ -379,7 +409,7 @@ if ($selV > 0) {
 </div>
 <?php endif; ?>
 
-<form id="f" method="post">
+<form id="f" method="post"<?= $eingabe !== null ? ' data-ungespeichert' : '' ?>>
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= (int)$id ?>">
   <input type="hidden" name="back" value="<?= $e($backUrl) ?>">
@@ -391,37 +421,43 @@ if ($selV > 0) {
         <details class="form-group" open>
           <summary>Bestellung</summary>
           <div class="form-grid">
-            <div class="field">
+            <div class="field<?= $fk('Bestelldatum') ?>">
               <label class="label" for="f_Bestelldatum">Bestelldatum</label>
               <input type="date" id="f_Bestelldatum" name="Bestelldatum" value="<?= $e($data['Bestelldatum'] ?? '') ?>">
+              <?= $ft('Bestelldatum') ?>
             </div>
-            <div class="field wide">
+            <div class="field wide<?= $fk('Bezeichnung') ?>">
               <label class="label" for="f_Bezeichnung">Bezeichnung</label>
-              <input type="text" id="f_Bezeichnung" name="Bezeichnung" value="<?= $e($data['Bezeichnung'] ?? '') ?>" required aria-required="true"<?= $msg ? ' aria-describedby="formFehler"' : '' ?>>
+              <input type="text" id="f_Bezeichnung" name="Bezeichnung" value="<?= $e($data['Bezeichnung'] ?? '') ?>" required>
+              <?= $ft('Bezeichnung') ?>
             </div>
-            <div class="field">
+            <div class="field<?= $fk('Kategorie') ?>">
               <label class="label" for="f_Kategorie">Kategorie</label>
               <input type="text" id="f_Kategorie" name="Kategorie_text" class="lookup-search ta-input" autocomplete="off"
                      placeholder="Tippen zum Suchen…" value="<?= $e($selKatLabel) ?>"
                      data-ta="kategorie" data-ta-hidden="Kategorie_hidden">
               <input type="hidden" name="Kategorie" id="Kategorie_hidden" value="<?= $selKat ?>">
+              <?= $ft('Kategorie') ?>
             </div>
-            <div class="field">
+            <div class="field<?= $fk('Verkaeufer') ?>">
               <label class="label" for="f_Verkaeufer">Verkäufer</label>
               <input type="text" id="f_Verkaeufer" name="Verkaeufer_text" class="lookup-search ta-input" autocomplete="off"
                      placeholder="Tippen zum Suchen…" value="<?= $e($selVLabel) ?>"
                      data-ta="verkaeufer" data-ta-hidden="Verkaeufer_hidden">
               <input type="hidden" name="Verkaeufer" id="Verkaeufer_hidden" value="<?= $selV ?>">
+              <?= $ft('Verkaeufer') ?>
             </div>
-            <div class="field">
+            <div class="field<?= $fk('Preis') ?>">
               <label class="label" for="f_Preis">Preis</label>
               <input type="text" id="f_Preis" name="Preis"
                      value="<?php $pv = parse_decimal($data['Preis'] ?? ''); echo $e($pv !== null ? fmt_dec($pv) : (string)($data['Preis'] ?? '')); ?>"
                      inputmode="decimal" autocomplete="off" placeholder="z. B. 12,50">
+              <?= $ft('Preis') ?>
             </div>
-            <div class="field">
+            <div class="field<?= $fk('Menge') ?>">
               <label class="label" for="f_Menge">Menge</label>
               <input type="number" id="f_Menge" name="Menge" min="1" inputmode="numeric" value="<?= (int)($data['Menge'] ?? 1) ?>">
+              <?= $ft('Menge') ?>
             </div>
           </div>
         </details>
@@ -429,17 +465,19 @@ if ($selV > 0) {
         <details class="form-group" open>
           <summary>Lieferung</summary>
           <div class="form-grid">
-            <div class="field">
+            <div class="field<?= $fk('Lieferdatum') ?>">
               <label class="label" for="f_Lieferdatum">Lieferdatum</label>
               <input type="date" id="f_Lieferdatum" name="Lieferdatum" value="<?= $e($data['Lieferdatum'] ?? '') ?>">
+              <?= $ft('Lieferdatum') ?>
             </div>
             <div class="field checkbox-field">
               <label class="label" for="f_Kickstarter">Kickstarter</label>
               <input type="checkbox" id="f_Kickstarter" name="Kickstarter" value="1" <?= !empty($data['Kickstarter']) ? 'checked' : '' ?>>
             </div>
-            <div class="field">
+            <div class="field<?= $fk('Kickstarter_Lieferdatum') ?>">
               <label class="label" for="f_Kickstarter_Lieferdatum">Geplantes Lieferdatum Kickstarter</label>
               <input type="date" id="f_Kickstarter_Lieferdatum" name="Kickstarter_Lieferdatum" value="<?= $e($data['Kickstarter_Lieferdatum'] ?? '') ?>">
+              <?= $ft('Kickstarter_Lieferdatum') ?>
             </div>
           </div>
         </details>

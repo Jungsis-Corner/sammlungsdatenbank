@@ -1,9 +1,10 @@
 <?php
 /**
  * Einkaufsliste: Filter und Sortierung, gemeinsam für die Liste (einkauf.php) und das Blättern in einkauf_edit.php.
- * Erwartet die Aliase E = Einkauf, K = Kategorie, V = Verkäufer. Braucht like_escape() aus inc_filter.php.
+ * Erwartet die Aliase E = Einkauf, K = Kategorie, V = Verkäufer. Dazu die Prüfung der Formularwerte (einkauf_validate()).
  */
-require_once __DIR__ . '/inc_filter.php';
+require_once __DIR__ . '/inc_filter.php';   // like_escape()
+require_once __DIR__ . '/inc_format.php';   // parse_decimal(), datum_ungueltig()
 
 /** SQL-Ausdruck, der eine Datumsspalte des Einkaufs robust als Datum liest ($spalte nur aus dem Code, nie aus der Anfrage). */
 function einkauf_datum_sql(string $spalte): string {
@@ -77,4 +78,26 @@ function einkauf_filter(array $p): array {
         'where' => $w ? 'WHERE ' . implode(' AND ', $w) : '', 'types' => $types, 'args' => $args,
         'order' => $sortMap[$sort] . ' ' . strtoupper($dir) . ', E.ID DESC',
     ];
+}
+
+/**
+ * Prüft die Eingaben eines Einkaufs vor dem Speichern. $v = Formularwerte, $texte = sichtbarer Text der Suchfelder (Kategorie, Verkaeufer).
+ * @return array<string,string> Feldname => Meldung (leer = alles in Ordnung)
+ */
+function einkauf_validate(array $v, array $texte): array {
+    $f = [];
+    if (preg_match('/^\s*$/u', $v['Bezeichnung'])) $f['Bezeichnung'] = 'Bitte eine Bezeichnung eingeben.';
+    elseif (mb_strlen(trim($v['Bezeichnung'])) > 255) $f['Bezeichnung'] = 'Zu lang, möglich sind 255 Zeichen.';
+    foreach (['Kategorie', 'Verkaeufer'] as $k) {
+        $text = trim($texte[$k] ?? '');
+        if ((int)$v[$k] <= 0 && $text !== '') $f[$k] = '„' . $text . '“ gibt es nicht. Bitte aus den Vorschlägen wählen oder zuerst unter Einstellungen anlegen.';
+    }
+    $preis = trim($v['Preis']);
+    if ($preis !== '' && parse_decimal($preis) === null) $f['Preis'] = '„' . $preis . '“ ist kein gültiger Betrag. Bitte z. B. 12,50 eingeben.';
+    $menge = trim($v['Menge']);
+    if ($menge !== '' && (!ctype_digit($menge) || (int)$menge < 1 || (int)$menge > 100000)) $f['Menge'] = '„' . $menge . '“ ist keine gültige Menge.';
+    foreach (['Bestelldatum', 'Lieferdatum', 'Kickstarter_Lieferdatum'] as $k) {
+        if (datum_ungueltig($v[$k])) $f[$k] = '„' . trim($v[$k]) . '“ ist kein gültiges Datum.';
+    }
+    return $f;
 }

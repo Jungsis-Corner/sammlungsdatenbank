@@ -1,5 +1,5 @@
 <?php /* Formular von edit.php (reine Ausgabe). Wird von edit.php eingebunden; erwartet dessen Variablen
-   ($data, $id, $inputs, $params, die Navigations-Hrefs, $flashMsg …) und die Funktionen aus inc_edit.php. */ ?>
+   ($data, $id, $inputs, $params, die Navigations-Hrefs, $flash, $eingabe …) und die Funktionen aus inc_edit.php. */ ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -9,9 +9,9 @@
 <title><?= $id === 0 ? 'Neuer Eintrag' : 'Bearbeiten: „' . htmlspecialchars(trim($titelGespeichert), ENT_QUOTES, 'UTF-8') . '“' ?> – Sammlung</title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
-<script src="/sammlung/assets/edit.js?v=4" defer></script>
+<script src="/sammlung/assets/edit.js?v=5" defer></script>
 <link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
-<link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
+<link rel="stylesheet" href="/sammlung/assets/edit.css?v=6">
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
@@ -30,9 +30,25 @@
 <main id="inhalt" tabindex="-1">
   <h1><?= $id===0 ? 'Neuer Eintrag' : 'Eintrag bearbeiten' ?></h1>
 
-  <?php if ($flashMsg !== ''): ?>
-    <div class="msg-box <?= $eingabe !== null ? 'error" role="alert' : 'info" role="status' ?>">
-      <?= htmlspecialchars($flashMsg, ENT_QUOTES, 'UTF-8') ?>
+  <?php
+    // Beschriftungen, wo der Spaltenname nicht passt (gleich wie in der Detailansicht view.php)
+    $feldNamen = [
+      'VerbautIn' => 'Gehört zu', 'Verpackung Status' => 'Originalverpackung dabei', 'Datenträger Status' => 'Datenträger vorhanden',
+      'Datentraeger' => 'Datenträger', 'Anleitung Status' => 'Anleitung dabei', 'Sonstiges' => 'Sonstiges dabei',
+    ];
+    $feldFehler = $eingabe['felder'] ?? [];   // Spalte => Meldung
+    $feldId     = fn(string $col): string => ($col === 'Barcode') ? 'barcodeInput' : 'f_' . str_replace(' ', '_', $col);   // id für <label for>
+  ?>
+  <?php if ($flash['text'] !== ''): ?>
+    <div class="msg-box <?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
+      <?= htmlspecialchars($flash['text'], ENT_QUOTES, 'UTF-8') ?>
+      <?php if ($feldFehler): ?>
+        <ul>
+          <?php foreach ($feldFehler as $fc => $ft): ?>
+            <li><a href="#<?= htmlspecialchars($feldId($fc)) ?>"><?= htmlspecialchars($feldNamen[$fc] ?? $fc) ?></a>: <?= htmlspecialchars($ft, ENT_QUOTES, 'UTF-8') ?></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
       <?php if ($flashDiag !== ''): ?>
         <div class="msg-diag">Diagnose: <?= htmlspecialchars($flashDiag, ENT_QUOTES, 'UTF-8') ?></div>
       <?php endif; ?>
@@ -127,11 +143,6 @@
         'Link zum Blog' => 'Links & Notizen', 'Link zu YouTube' => 'Links & Notizen',
         'Beschreibung' => 'Links & Notizen', 'SammlungBild1' => 'Links & Notizen',
       ];
-      // Beschriftungen, wo der Spaltenname nicht passt (gleich wie in der Detailansicht view.php)
-      $feldNamen = [
-        'VerbautIn' => 'Gehört zu', 'Verpackung Status' => 'Originalverpackung dabei', 'Datenträger Status' => 'Datenträger vorhanden',
-        'Datentraeger' => 'Datenträger', 'Anleitung Status' => 'Anleitung dabei', 'Sonstiges' => 'Sonstiges dabei',
-      ];
       // Felder, die die volle Kartenbreite bekommen (statt 2-Spalten-Grid)
       $wideFields = ['Bezeichnung','Zustand','Barcode','Sonstiges Beschreibung','Link zum Blog','Link zu YouTube','Beschreibung','SammlungBild1'];
       $currentGroup = null;
@@ -146,16 +157,18 @@
               $value    = $data[$col] ?? '';
               $group    = $fieldGroups[$col] ?? 'Weitere Angaben';
               $isWide   = in_array($col, $wideFields, true);
-              $fid      = ($col === 'Barcode') ? 'barcodeInput' : 'f_' . $htmlName;   // id für <label for>
+              $fid      = $feldId($col);
 
               if ($group !== $currentGroup) {
                   if ($currentGroup !== null) echo '</div></details>'; // .form-grid + Gruppe schließen
-                  $igdbGruppe = $igdbVorschlag !== null && $group === $fieldGroups['Beschreibung'];   // auf dem iPhone nicht einklappen
-                  echo '<details class="form-group" open' . ($igdbGruppe ? ' data-offen' : '') . '><summary>'.htmlspecialchars($group).'</summary><div class="form-grid">';
+                  // auf dem iPhone nicht einklappen: Gruppen mit Fehlern und die mit dem IGDB-Text
+                  $offenLassen = ($igdbVorschlag !== null && $group === $fieldGroups['Beschreibung'])
+                      || in_array($group, array_map(fn($c) => $fieldGroups[$c] ?? '', array_keys($feldFehler)), true);
+                  echo '<details class="form-group" open' . ($offenLassen ? ' data-offen' : '') . '><summary>'.htmlspecialchars($group).'</summary><div class="form-grid">';
                   $currentGroup = $group;
               }
           ?>
-            <div class="field<?= $isWide ? ' wide' : '' ?><?= $type === 'checkbox' ? ' checkbox-field' : '' ?>" data-col="<?= htmlspecialchars($htmlName) ?>">
+            <div class="field<?= $isWide ? ' wide' : '' ?><?= $type === 'checkbox' ? ' checkbox-field' : '' ?><?= isset($feldFehler[$col]) ? ' hat-fehler' : '' ?>" data-col="<?= htmlspecialchars($htmlName) ?>">
   <label class="label" for="<?= $fid ?>"><?= htmlspecialchars($feldNamen[$col] ?? $col) ?><?= $col === 'Bezeichnung' ? ' (Pflichtfeld)' : '' ?></label>
 
   <?php if ($type === 'textarea'): ?>
@@ -175,7 +188,7 @@
       </select>
 
     <?php elseif (in_array($col, ['Kategorie','Hersteller','Publisher','Verkäufer'], true)): ?>
-      <?php render_lookup_search($htmlName, $col, $col, $value, $fid); ?>
+      <?php render_lookup_search($htmlName, $col, $col, $value, $fid, $eingabe['texte'][$col] ?? null); ?>
 
     <?php elseif ($col === 'Original/Homebrew'): ?>
       <?php $sel = $value ?: 'Original'; ?>
@@ -214,10 +227,11 @@
       ?>
       <input type="text"
              id="<?= $fid ?>"
+             name="<?= $htmlName ?>_text"
              class="ta-input"
              autocomplete="off"
              placeholder="Tippen zum Suchen…"
-             value="<?= htmlspecialchars($vbCurrentLabel) ?>"
+             value="<?= htmlspecialchars($eingabe['texte'][$col] ?? $vbCurrentLabel) ?>"
              data-ta="sammlung" data-ta-exclude="<?= (int)$id ?>" data-ta-hidden="<?= $htmlName ?>">
       <input type="hidden" name="<?= $htmlName ?>" id="<?= $htmlName ?>" value="<?= $vbCurrentId ?>">
 
@@ -270,8 +284,8 @@
       $ekdRaw = trim((string)$value);
       $ekdDisplay = '';
       if ($ekdRaw !== '' && $ekdRaw !== '0000-00-00') {
-          $ekdTs = strtotime($ekdRaw);
-          $ekdDisplay = $ekdTs ? date('d.m.Y', $ekdTs) : $ekdRaw;
+          $ekdIso = parse_datum($ekdRaw);
+          $ekdDisplay = $ekdIso !== null ? date('d.m.Y', strtotime($ekdIso)) : $ekdRaw;   // Ungültiges so zeigen, wie es eingegeben wurde
       }
     ?>
     <input type="text"
@@ -319,6 +333,7 @@
     <input type="<?= $type ?>" id="<?= $fid ?>" name="<?= $htmlName ?>" value="<?= htmlspecialchars($value) ?>"<?= $col === 'Bezeichnung' ? ' required' : '' ?>>
 
   <?php endif; ?>
+  <?php if (isset($feldFehler[$col])): ?><p class="feld-fehler" id="fehler_<?= $fid ?>"><?= htmlspecialchars($feldFehler[$col], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 </div>
 <?php endforeach; ?>
           </div></details><!-- .form-grid + letzte reguläre Gruppe schließen -->
@@ -349,15 +364,6 @@
     </div><!-- .container -->
   </form>
 
-<?php if ($id > 0): ?>
-<?php
-  // Filterkontext für den Rücksprung nach index.php mitgeben
-  $deleteParams = $params;
-  foreach (['filter'=>$filter, 'kat'=>($kat > 0 ? (string)$kat : ''), 'inkl'=>($inkl ? '1' : ''), 'oh'=>$oh, 'material'=>$material, 'q'=>$q] as $k=>$v) {
-      if ($v !== '') $deleteParams[$k] = $v;
-  }
-  $deleteParams['id'] = $id;
-?>
 <?php if (image_local_mode()): ?>
 <!-- Auswahl vorhandener Bilder aus medien/ (Liste aus api_medien.php) -->
 <dialog id="medienDialog" class="medien-dialog" aria-labelledby="medienTitel">
@@ -372,6 +378,15 @@
   </div>
 </dialog>
 <?php endif; ?>
+<?php if ($id > 0): ?>
+<?php
+  // Filterkontext für den Rücksprung nach index.php mitgeben
+  $deleteParams = $params;
+  foreach (['filter'=>$filter, 'kat'=>($kat > 0 ? (string)$kat : ''), 'inkl'=>($inkl ? '1' : ''), 'oh'=>$oh, 'material'=>$material, 'q'=>$q] as $k=>$v) {
+      if ($v !== '') $deleteParams[$k] = $v;
+  }
+  $deleteParams['id'] = $id;
+?>
 <!-- Löschen bestätigen (POST mit CSRF an delete.php) -->
 <dialog id="loeschDialog" class="loesch-dialog" aria-labelledby="loeschTitel">
   <form method="post" action="delete.php">

@@ -340,6 +340,19 @@ document.addEventListener('click', function(e){
   });
 })();
 
+/* ---------- Vom Server gemeldete Feldfehler: Meldung mit dem Feld verknüpfen, erstes Feld ansteuern ---------- */
+(function(){
+  var felder = document.querySelectorAll('.field.hat-fehler');
+  Array.prototype.forEach.call(felder, function(f, i){
+    var ein = f.querySelector('input:not([type=hidden]), select, textarea');
+    var text = f.querySelector('.feld-fehler');
+    if (!ein) return;
+    ein.setAttribute('aria-invalid', 'true');
+    if (text) ein.setAttribute('aria-describedby', text.id);
+    if (i === 0) ein.focus();
+  });
+})();
+
 /* ---------- Löschen bestätigen ---------- */
 (function(){
   var dlg = document.getElementById('loeschDialog');

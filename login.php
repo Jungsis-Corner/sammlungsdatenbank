@@ -136,6 +136,10 @@ $to = safe_target($_GET['to'] ?? null);
       <p class="fehler" role="alert" id="loginFehler"><?=htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE)?></p>
     <?php endif; ?>
 
+    <?php if (!empty($_SESSION['entwurf'])): ?>
+      <p role="status">Deine Anmeldung ist abgelaufen. Die Eingaben sind noch da: Nach der Anmeldung stehen sie wieder im Formular und du kannst sie speichern.</p>
+    <?php endif; ?>
+
     <form method="post" action="login.php">
       <input type="hidden" name="to" value="<?=htmlspecialchars($to, ENT_QUOTES | ENT_SUBSTITUTE)?>">
       <div>

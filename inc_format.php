@@ -30,3 +30,22 @@ function fmt_eur($v): string {
     $s = fmt_dec($v);
     return $s === '' ? '' : $s . ' €';
 }
+
+/**
+ * Liest ein Datum als TT.MM.JJJJ oder JJJJ-MM-TT und liefert JJJJ-MM-TT. Leer, 0000-00-00, unmögliche Tage (31.02.)
+ * und Jahre außerhalb 1900 bis 2100 ergeben null. Kein strtotime(): das liest "1.5.20" als Uhrzeit.
+ */
+function parse_datum($v): ?string {
+    $s = trim((string)$v);
+    if (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $s, $m))     { [$j, $mo, $t] = [(int)$m[3], (int)$m[2], (int)$m[1]]; }
+    elseif (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m))       { [$j, $mo, $t] = [(int)$m[1], (int)$m[2], (int)$m[3]]; }
+    else return null;
+    if ($j < 1900 || $j > 2100 || !checkdate($mo, $t, $j)) return null;
+    return sprintf('%04d-%02d-%02d', $j, $mo, $t);
+}
+
+/** true, wenn etwas eingegeben wurde, das kein gültiges Datum ist (leer und 0000-00-00 gelten als „kein Datum“). */
+function datum_ungueltig($v): bool {
+    $s = trim((string)$v);
+    return $s !== '' && $s !== '0000-00-00' && parse_datum($s) === null;
+}

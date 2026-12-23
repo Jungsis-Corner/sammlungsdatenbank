@@ -98,14 +98,22 @@ $lastHref  = $selfHref;
 $inputs = EDIT_FIELDS;   // Reihenfolge und Art der Felder (inc_edit.php)
 
 
+/* ======== Datensatz laden (inc_edit.php) ======== */
+$data = edit_load_record($conn, $id, $_GET);
+if ($data === null) { error_page(404, 'Eintrag nicht gefunden', 'Diesen Eintrag gibt es nicht (mehr). Vielleicht wurde er gelöscht.', 'index.php', 'Zur Liste'); }
+
 /* ============== Speichern (Update, Insert, Duplikat): inc_edit.php ============== */
 $eingabe = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'igdb') {
-    $eingabe = edit_handle_post($conn, $id);   // kehrt nur bei ungültigen Eingaben zurück
+    $eingabe = edit_handle_post($conn, $id);   // kehrt nur zurück, wenn nichts gespeichert wurde
+} elseif ($_SERVER['REQUEST_METHOD'] === 'GET' && ($entwurf = entwurf_holen('edit.php', $id)) !== null) {
+    // Beim Speichern war die Anmeldung abgelaufen: Eingaben wieder anzeigen (inc_security.php)
+    $entwurfWerte = edit_collect_values($entwurf, 'resolve_lookup_id');
+    $eingabe = edit_eingabe('Noch nicht gespeichert: Deine Anmeldung war abgelaufen. Die Eingaben sind wieder da, bitte jetzt speichern.',
+        $entwurf, $entwurfWerte, edit_validate($entwurf, $entwurfWerte));
 }
 
-/* ======== Datensatz laden & Prev/Next ermitteln (inc_edit.php) ======== */
-$data = edit_load_record($conn, $id, $_GET);
+/* ======== Prev/Next ermitteln (inc_edit.php) ======== */
 if ($id > 0) {
     $nb = edit_neighbors($conn, $id, [
         'filter' => $filter, 'kat' => $kat, 'inkl' => $inkl, 'oh' => $oh, 'material' => $material, 'q' => $q,
@@ -136,9 +144,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'igdb'
 }
 
 // Einmalige Meldung (z. B. vom IGDB-Import) aus der Session holen und löschen
-$flashMsg  = (string)($_SESSION['flash_msg']  ?? '');
+$flash     = flash_pull() ?? ['text' => '', 'type' => 'info'];
 $flashDiag = (string)($_SESSION['flash_diag'] ?? '');
-unset($_SESSION['flash_msg'], $_SESSION['flash_diag']);
+unset($_SESSION['flash_diag']);
 
 // Noch nicht gespeicherte Werte ins Formular einsetzen (edit.js warnt dann beim Verlassen der Seite)
 $titelGespeichert = (string)($data['Bezeichnung'] ?? '');   // für Seitentitel und Lösch-Dialog
@@ -151,9 +159,9 @@ if (is_array($igdbVorschlag) && $id > 0 && (int)$igdbVorschlag['id'] === $id && 
 } else {
     $igdbVorschlag = null;
 }
-if ($eingabe !== null) {   // ungültige Eingaben: Formular mit den Eingaben und der Meldung erneut zeigen
+if ($eingabe !== null) {   // nichts gespeichert: Formular mit den Eingaben und der Meldung erneut zeigen
     $data = array_merge($data ?? [], $eingabe['werte']);
-    $flashMsg = $eingabe['fehler'];
+    $flash = ['text' => $eingabe['meldung'], 'type' => 'error'];
     $ungespeichert = true;
 }
 

@@ -17,6 +17,42 @@ function csrf_field(): string {
     return '<input type="hidden" name="csrf" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
+/** Stimmt das CSRF-Token der Anfrage? Leere Tokens nie akzeptieren (hash_equals('', '') wäre sonst true). */
+function csrf_ok(): bool {
+    $sess = (string)($_SESSION['csrf'] ?? '');
+    $post = (string)($_POST['csrf'] ?? '');
+    return $sess !== '' && $post !== '' && hash_equals($sess, $post);
+}
+
+/** Kommt die Anfrage nachweislich von einer Seite dieser App (Sec-Fetch-Site oder Origin)? Ohne beide Angaben: nein. */
+function same_origin_request(): bool {
+    if (isset($_SERVER['HTTP_SEC_FETCH_SITE'])) return $_SERVER['HTTP_SEC_FETCH_SITE'] === 'same-origin';
+    $o = parse_url((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if (!is_array($o) || empty($o['host'])) return false;
+    return strcasecmp($o['host'] . (isset($o['port']) ? ':' . $o['port'] : ''), (string)($_SERVER['HTTP_HOST'] ?? '')) === 0;
+}
+
+/**
+ * Hebt die Eingaben eines Formulars in der Session auf, wenn beim Speichern die Anmeldung abgelaufen ist (require_login.php).
+ * Gespeichert wird nichts: Nach der Anmeldung zeigt die Seite die Eingaben wieder an (entwurf_holen()), Speichern bleibt Sache des Nutzers.
+ * Nur für Anfragen von der eigenen Seite, damit fremde Seiten nichts unterschieben können.
+ */
+function entwurf_sichern(string $script): void {
+    if (!in_array($script, ['edit.php', 'einkauf_edit.php'], true) || ($_POST['action'] ?? '') === 'igdb' || !same_origin_request()) return;
+    $post = $_POST;
+    unset($post['csrf']);
+    if ($post === [] || strlen(serialize($post)) > 200000) return;
+    $_SESSION['entwurf'] = ['script' => $script, 'id' => (int)($_POST['id'] ?? $_GET['id'] ?? 0), 'zeit' => time(), 'post' => $post];
+}
+
+/** Holt den Entwurf zu Seite und Eintrag (höchstens eine Stunde alt) und löscht ihn; null, wenn es keinen passenden gibt. */
+function entwurf_holen(string $script, int $id): ?array {
+    $e = $_SESSION['entwurf'] ?? null;
+    unset($_SESSION['entwurf']);
+    if (!is_array($e) || $e['script'] !== $script || $e['id'] !== $id || time() - $e['zeit'] > 3600) return null;
+    return $e['post'];
+}
+
 /** Bricht ab, wenn die Anfrage kein POST mit gültigem CSRF-Token ist. */
 function require_post_csrf(): void {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -24,10 +60,7 @@ function require_post_csrf(): void {
         header('Allow: POST');
         exit('Nur per POST erlaubt.');
     }
-    $sess = (string)($_SESSION['csrf'] ?? '');
-    $post = (string)($_POST['csrf'] ?? '');
-    // Leere Tokens nie akzeptieren (hash_equals('', '') wäre sonst true)
-    if ($sess === '' || $post === '' || !hash_equals($sess, $post)) {
+    if (!csrf_ok()) {
         http_response_code(400);
         exit('Ungültiges Formular (CSRF).');
     }

@@ -86,18 +86,7 @@ function edit_collect_values(array $post, callable $lookupId): array {
         }
 
         if ($kind === 'date') {
-            $raw = trim((string)($post[$name] ?? ''));
-            // Akzeptiere dd.mm.yyyy oder yyyy-mm-dd, speichere als yyyy-mm-dd
-            if ($raw === '') {
-                $vals[$col] = '';
-            } elseif (preg_match('~^\d{1,2}\.\d{1,2}\.\d{4}$~', $raw)) {
-                [$d, $m, $y] = explode('.', $raw);
-                $vals[$col] = sprintf('%04d-%02d-%02d', (int)$y, (int)$m, (int)$d);
-            } else {
-                // versuche strtotime-Fallback
-                $ts = strtotime($raw);
-                $vals[$col] = $ts ? date('Y-m-d', $ts) : '';
-            }
+            $vals[$col] = parse_datum($post[$name] ?? '');   // leer oder ungültig = NULL (ungültige meldet edit_validate())
             continue;
         }
 
@@ -169,36 +158,18 @@ function edit_duplicate_values(array $vals, string $action): array {
     // Preis/Datum/Wert ggf. leeren
     if ($action === 'dup') {
         foreach (['Einkaufsdatum','Einkaufspreis','Wert'] as $c) {
-            if (array_key_exists($c, $vals)) $vals[$c] = ($c === 'Einkaufsdatum') ? '' : null;
+            if (array_key_exists($c, $vals)) $vals[$c] = null;
         }
     }
     // Testdaten werden bei JEDEM Duplikat zurückgesetzt (auch bei "dup_keepcost"),
     // da ein neues Duplikat noch nicht getestet wurde.
     foreach (['Getestet am','Getestet Status'] as $c) {
-        if (array_key_exists($c, $vals)) $vals[$c] = '';
+        if (array_key_exists($c, $vals)) $vals[$c] = ($c === 'Getestet am') ? null : '';
     }
     // "Zum Verkauf" ebenfalls zurücksetzen - das Duplikat ist noch nicht
     // bewusst als Verkaufsexemplar markiert worden.
     if (array_key_exists('Zum Verkauf', $vals)) $vals['Zum Verkauf'] = 0;
     return $vals;
-}
-
-/**
- * Führt INSERT/UPDATE auf Sammlung aus. Fehler 1452 (Fremdschlüssel: ungültige Auswahl, z. B. gelöschter
- * Eintrag oder manipuliertes Formular) wird als Hinweis gezeigt statt als Datenbankfehler.
- */
-function execute_sammlung(mysqli_stmt $stmt, int $id): void {
-    try {
-        $stmt->execute();
-    } catch (mysqli_sql_exception $e) {
-        if ((int)$e->getCode() !== 1452) { throw $e; }
-        // gleiche Session-Schlüssel wie die IGDB-Meldung (wird in edit.php angezeigt und gelöscht)
-        $_SESSION['flash_msg']  = 'Nicht gespeichert: Eine Auswahl (z. B. Kategorie, Box oder „Gehört zu“) ist ungültig. Bitte neu wählen.';
-        $_SESSION['flash_diag'] = '';
-        $keep = array_merge(['id' => $id], filter_keep_params($_POST));
-        header('Location: edit.php?' . http_build_query($keep));
-        exit;
-    }
 }
 
 /** ID aus Such-Textfeld ermitteln, falls das versteckte ID-Feld leer ankommt: 1) Hidden-ID, 2) "(#ID)" im Text, 3) exakter Name. */
@@ -219,13 +190,13 @@ function resolve_lookup_id($table, $field, $idRaw, $textRaw) {
     return $res;
 }
 
-/** Legt einen Eintrag an und liefert die neue ID. $kontextId = ID für den Rücksprung bei ungültiger Auswahl. */
-function edit_insert(mysqli $conn, array $vals, int $kontextId): int {
+/** Legt einen Eintrag an und liefert die neue ID. */
+function edit_insert(mysqli $conn, array $vals): int {
     $cols = array_map(fn($c) => "`$c`", array_keys($vals));
     $ph   = array_fill(0, count($vals), '?');
     $stmt = $conn->prepare('INSERT INTO `Sammlung` (' . implode(',', $cols) . ') VALUES (' . implode(',', $ph) . ')');
     $stmt->bind_param(edit_bind_types(), ...array_values($vals));
-    execute_sammlung($stmt, $kontextId);
+    $stmt->execute();
     return (int)$conn->insert_id;
 }
 
@@ -234,61 +205,98 @@ function edit_update(mysqli $conn, array $vals, int $id): void {
     $sets = array_map(fn($c) => "`$c` = ?", array_keys($vals));
     $stmt = $conn->prepare('UPDATE `Sammlung` SET ' . implode(', ', $sets) . ' WHERE `ID` = ?');
     $stmt->bind_param(edit_bind_types() . 'i', ...array_merge(array_values($vals), [$id]));
-    execute_sammlung($stmt, $id);
+    $stmt->execute();
 }
 
-/** Prüft die Formularwerte vor dem Speichern und Duplizieren: Fehlermeldung oder null. */
-function edit_validate(array $vals): ?string {
-    if (preg_match('/^\s*$/u', (string)($vals['Bezeichnung'] ?? ''))) {
-        return 'Nicht gespeichert: Bitte eine Bezeichnung eingeben.';
+/** Größte Länge der Textfelder (Zeichen, wie in schema.sql); längere Eingaben würde die Datenbank stillschweigend abschneiden. */
+const EDIT_MAX_LEN = ['Sonstiges Beschreibung' => 255, 'ISBN' => 32, 'Barcode' => 20, 'Link zu YouTube' => 255];
+
+/**
+ * Prüft die Eingaben vor dem Speichern und Duplizieren, damit nichts stillschweigend geleert oder gekürzt wird.
+ * $vals = Ergebnis von edit_collect_values($post, …).
+ * @return array<string,string> Spalte => Meldung (leer = alles in Ordnung)
+ */
+function edit_validate(array $post, array $vals): array {
+    $f = [];
+    foreach (EDIT_FIELDS as $col => $kind) {
+        $name = str_replace(' ', '_', $col);
+        $roh  = trim((string)($post[$name] ?? ''));
+        $text = trim((string)($post[$name . '_text'] ?? ''));
+        if ($col === 'Bezeichnung') {
+            if (preg_match('/^\s*$/u', (string)$vals[$col])) $f[$col] = 'Bitte eine Bezeichnung eingeben.';
+        } elseif (in_array($col, EDIT_LOOKUP_SEARCH_COLS, true)) {
+            if ($vals[$col] === null && $text !== '') $f[$col] = '„' . $text . '“ gibt es nicht. Bitte aus den Vorschlägen wählen oder zuerst unter Einstellungen anlegen.';
+        } elseif ($col === 'VerbautIn') {
+            if ($vals[$col] === null && $text !== '') $f[$col] = 'Bitte den Eintrag aus den Vorschlägen wählen.';
+        } elseif ($col === 'Jahr') {
+            if ($vals[$col] === null && $roh !== '' && !preg_match('/^0+$/', $roh)) $f[$col] = '„' . $roh . '“ ist kein Jahr. Bitte vierstellig eingeben, z. B. 1985.';
+        } elseif ($col === 'Einkaufspreis' || $col === 'Wert') {
+            if ($vals[$col] === null && $roh !== '') $f[$col] = '„' . $roh . '“ ist kein gültiger Betrag. Bitte z. B. 12,50 eingeben.';
+        } elseif ($kind === 'date') {
+            if (datum_ungueltig($roh)) $f[$col] = '„' . $roh . '“ ist kein gültiges Datum. Bitte als TT.MM.JJJJ eingeben.';
+        } elseif ($kind === 'number') {
+            if ($roh !== '' && (!ctype_digit($roh) || (int)$roh > 65535)) $f[$col] = '„' . $roh . '“ ist keine gültige Anzahl.';
+        } elseif (isset(EDIT_MAX_LEN[$col]) && mb_strlen((string)$vals[$col]) > EDIT_MAX_LEN[$col]) {
+            $f[$col] = 'Zu lang: ' . mb_strlen((string)$vals[$col]) . ' Zeichen, möglich sind ' . EDIT_MAX_LEN[$col] . '.';
+        }
     }
-    return null;
+    return $f;
+}
+
+/**
+ * Nicht gespeicherte Eingaben für die erneute Anzeige des Formulars: Bei Feldern mit Fehler steht wieder, was eingegeben wurde.
+ * @return array{meldung:string,felder:array<string,string>,werte:array<string,mixed>,texte:array<string,string>}
+ */
+function edit_eingabe(string $meldung, array $post, array $vals, array $felder = []): array {
+    $texte = [];   // sichtbarer Text der Suchfelder ohne gültige ID
+    foreach ($felder as $col => $_) {
+        $name = str_replace(' ', '_', $col);
+        if (isset($post[$name . '_text'])) $texte[$col] = (string)$post[$name . '_text'];
+        else $vals[$col] = (string)($post[$name] ?? '');
+    }
+    return ['meldung' => $meldung, 'felder' => $felder, 'werte' => $vals, 'texte' => $texte];
 }
 
 /**
  * Verarbeitet das Formular (POST, außer IGDB): Speichern (neu oder ändern), „Speichern & Nächster“ und Duplizieren.
- * Prüft das CSRF-Token und leitet nach dem Speichern (mit Filter-Kontext) zurück zu edit.php.
- * Kehrt nur zurück, wenn die Eingaben ungültig sind: dann ['fehler' => Meldung, 'werte' => Spaltenwerte],
- * damit edit.php das Formular mit den Eingaben erneut zeigt.
- * @return array{fehler:string,werte:array<string,mixed>}
+ * Prüft das CSRF-Token und leitet nach dem Speichern (mit Filter-Kontext und Meldung) zurück zu edit.php.
+ * Kehrt nur zurück, wenn nichts gespeichert wurde: dann das Ergebnis von edit_eingabe(), damit edit.php das Formular
+ * mit den Eingaben und der Meldung erneut zeigt.
  */
 function edit_handle_post(mysqli $conn, int $id): array {
-    require_post_csrf();
-    $vals       = edit_collect_values($_POST, 'resolve_lookup_id');
-    $fehler     = edit_validate($vals);
-    if ($fehler !== null) return ['fehler' => $fehler, 'werte' => $vals];
+    if (!csrf_ok() && !same_origin_request()) require_post_csrf();   // bricht ab
+    $vals   = edit_collect_values($_POST, 'resolve_lookup_id');
+    $felder = edit_validate($_POST, $vals);
+    if (!csrf_ok()) {   // eigene Seite, aber altes Token: inzwischen neu angemeldet (z. B. in einem anderen Tab)
+        return edit_eingabe('Nicht gespeichert: Du hast dich inzwischen neu angemeldet. Die Eingaben sind noch da, bitte noch einmal speichern.', $_POST, $vals, $felder);
+    }
+    if ($felder) return edit_eingabe('Nicht gespeichert. Bitte prüfen:', $_POST, $vals, $felder);
     $postAction = $_POST['post_action'] ?? 'stay';    // 'stay' | 'next'
     $action     = $_POST['action']      ?? 'save';    // 'save' | 'dup' | 'dup_keepcost'
+    $keep       = filter_keep_params($_POST);
 
-    if ($action === 'dup' || $action === 'dup_keepcost') {
-        $newId = edit_insert($conn, edit_duplicate_values($vals, $action), $id);
-        $keep = filter_keep_params($_POST);
-        $keep['id']   = $newId;
-        $keep['from'] = 'dup';
-        header('Location: edit.php?' . http_build_query($keep));
-        exit;
-    }
-
-    // Normales Speichern: INSERT (id==0) oder UPDATE (id>0)
-    if ($id === 0) {
-        $id = edit_insert($conn, $vals, $id);
-    } else {
-        edit_update($conn, $vals, $id);
-    }
-
-    $baseParams = filter_keep_params($_POST);
-
-    // „Speichern & Nächster“
-    if ($postAction === 'next') {
-        $nid = (int)($_POST['next_id'] ?? 0);
-        if ($nid > 0 && $nid !== $id) {
-            header('Location: edit.php?' . http_build_query(array_merge($baseParams, ['id' => $nid])));
+    try {
+        if ($action === 'dup' || $action === 'dup_keepcost') {
+            $dup = edit_duplicate_values($vals, $action);
+            $keep['id']   = edit_insert($conn, $dup);
+            $keep['from'] = 'dup';
+            flash_set('Als neuer Eintrag gespeichert: „' . $dup['Bezeichnung'] . '“.', 'success');
+            header('Location: edit.php?' . http_build_query($keep));
             exit;
         }
+        // Normales Speichern: INSERT (id==0) oder UPDATE (id>0)
+        if ($id === 0) $id = edit_insert($conn, $vals);
+        else edit_update($conn, $vals, $id);
+    } catch (mysqli_sql_exception $e) {
+        if ((int)$e->getCode() !== 1452) throw $e;   // 1452 = Fremdschlüssel: gewählter Eintrag wurde inzwischen gelöscht
+        return edit_eingabe('Nicht gespeichert: Eine Auswahl (z. B. Kategorie, Box oder „Gehört zu“) ist ungültig. Bitte neu wählen.', $_POST, $vals);
     }
 
-    // Default: auf aktuellen Datensatz bleiben
-    header('Location: edit.php?' . http_build_query(array_merge($baseParams, ['id' => $id])));
+    // „Speichern & Nächster“ springt weiter, sonst auf dem aktuellen Datensatz bleiben
+    $nid = (int)($_POST['next_id'] ?? 0);
+    $weiter = $postAction === 'next' && $nid > 0 && $nid !== $id;
+    flash_set($weiter ? '„' . $vals['Bezeichnung'] . '“ gespeichert. Hier ist der nächste Eintrag.' : 'Gespeichert.', 'success');
+    header('Location: edit.php?' . http_build_query(array_merge($keep, ['id' => $weiter ? $nid : $id])));
     exit;
 }
 
@@ -381,7 +389,7 @@ function get_options($table, $field, $selected='') {
 function lookup_api_key(string $table): string {
     return ['Verkäufer' => 'verkaeufer'][$table] ?? strtolower($table);
 }
-function render_lookup_search($htmlName, $table, $field, $selectedId, $inputId = '') {
+function render_lookup_search($htmlName, $table, $field, $selectedId, $inputId = '', $rohText = null) {   // $rohText = eingegebener Text ohne Treffer
     global $conn;
     [$t, $f] = lookup_ident($table, $field);
     $selectedId = (int)$selectedId;
@@ -390,6 +398,7 @@ function render_lookup_search($htmlName, $table, $field, $selectedId, $inputId =
         $lr = db_select($conn, "SELECT $f FROM $t WHERE ID = ?", 'i', [$selectedId])->fetch_row();
         if ($lr) $curLabel = (string)$lr[0];
     }
+    if ($rohText !== null) $curLabel = (string)$rohText;
     echo '<input type="text"' . ($inputId !== '' ? ' id="' . htmlspecialchars($inputId, ENT_QUOTES, 'UTF-8') . '"' : '') . ' name="' . $htmlName . '_text" class="lookup-search ta-input" autocomplete="off"'
        . ' placeholder="Tippen zum Suchen…"'
        . ' value="' . htmlspecialchars($curLabel, ENT_QUOTES, 'UTF-8') . '"'

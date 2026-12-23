@@ -78,6 +78,7 @@ function start_guest_session(string $quelle): bool {
     $neu = empty($_SESSION['is_guest']);
 
     session_regenerate_id(true);
+    unset($_SESSION['entwurf']);        // Eingaben eines Admins gehen Gäste nichts an
     // neu + alt-kompatible Flags
     $_SESSION['logged_in']    = true;
     $_SESSION['loggedin']     = true;   // alt

@@ -32,6 +32,11 @@ if ($script !== 'login.php' && !is_logged_in()) {
     if (stripos($uri, '/sammlung/login.php') !== false) {
         $uri = '/sammlung/index.php';
     }
+    // Beim Speichern abgelaufen: Eingaben für die Zeit nach der Anmeldung aufheben
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+        require_once __DIR__ . '/inc_security.php';
+        entwurf_sichern($script);
+    }
     header('Location: /sammlung/login.php?to=' . rawurlencode($uri));
     exit;
 }
