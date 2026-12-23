@@ -116,7 +116,7 @@ $sortSpalten = ['ausgabe' => 'Ausgabe', 'titel' => 'Titel', 'rubrik' => 'Rubrik'
   <?php $page_title = 'Zeitschriften'; include __DIR__ . '/inc_head_admin.php'; ?>
   <script src="/sammlung/assets/zeitschriften.js?v=1" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/einkauf.css?v=2">
-  <link rel="stylesheet" href="/sammlung/assets/zeitschriften.css?v=1">
+  <link rel="stylesheet" href="/sammlung/assets/zeitschriften.css?v=2">
 </head>
 <body class="admin-page einkauf-page">
 <?= admin_header([['Zeitschriften', '']], null, false) ?>
@@ -131,7 +131,7 @@ $sortSpalten = ['ausgabe' => 'Ausgabe', 'titel' => 'Titel', 'rubrik' => 'Rubrik'
 
   <div class="v-knoepfe ek-kopf">
     <a class="btn" href="magazin_pruefung.php"><?= icon('check') ?> Abgleich und Prüfung</a>
-    <span class="v-unter" aria-live="polite"><?= $total ?> Artikel<?= $chips ? ' (gefiltert)' : '' ?></span>
+    <span class="v-unter" aria-live="polite"><?= number_format($total, 0, ',', '.') ?> Artikel<?= $chips ? ' (gefiltert)' : '' ?></span>
   </div>
 
   <details class="filterbox" id="filterBox"<?= $chips ? ' data-aktiv="1"' : '' ?>>
@@ -206,7 +206,7 @@ $sortSpalten = ['ausgabe' => 'Ausgabe', 'titel' => 'Titel', 'rubrik' => 'Rubrik'
   </div>
 
   <table class="zs-tabelle">
-    <caption class="sr-only">Zeitschriftenartikel (<?= $total ?>), Seite <?= $page ?> von <?= $pages ?></caption>
+    <caption class="sr-only">Zeitschriftenartikel (<?= number_format($total, 0, ',', '.') ?>), Seite <?= $page ?> von <?= $pages ?></caption>
     <thead>
       <tr>
         <th scope="col" class="c-titel"><?= zs_sortlink('Titel', 'titel', $sort, $dir) ?></th>

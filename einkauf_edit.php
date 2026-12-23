@@ -385,9 +385,10 @@ if ($selV > 0) {
   <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
   <script src="/sammlung/assets/edit.js?v=4" defer></script>
-  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
+  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
   <link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
-  <link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+  <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
+<?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
 <body class="edit-page">
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>

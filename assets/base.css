@@ -67,11 +67,11 @@ html[data-theme="dark"], html[data-theme="dark"] body{
 }
 
 /* ---------- U2: Knöpfe – eine Hauptfarbe, neutrale Zweitknöpfe, Rot nur zum Löschen ---------- */
-/* Gemeinsame Form aller Knopfklassen (alte Klassen bleiben gültig, damit keine Seite umgebaut werden muss) */
+/* Gemeinsame Form aller Knopfklassen (alte Klassen bleiben gültig, damit keine Seite umgebaut werden muss).
+   Nur einfache Klassen: ein Eintrag wie ".searchbox button" hebt das Gewicht der ganzen Liste und macht Blau und Rot unten wirkungslos. */
 html body :is(.btn,.btn-back,.btn-edit,.btn-nav,.btn-wrap,.btn-search,.btn-new,.btn-reset,.btn-stat,.filter-toggle-btn,
               .btn-blue,.btn-green,.btn-purple,.btn-teal,.btn-orange,.btn-pink,.btn-gray,.btn-red,.btn-indigo,
-              .back,.save,.nav,.new,.dup,.dupplus,.igdb,.view,.delete,.back-to-top,
-              .searchbox button){
+              .back,.save,.nav,.new,.dup,.dupplus,.igdb,.view,.delete,.back-to-top){
   background:var(--neutral);
   color:var(--on-neutral);
   border:1px solid var(--border);
@@ -91,12 +91,15 @@ html body :is(.form-container input[type="submit"],.form-container button[type="
   color:var(--on-primary);
   border-color:var(--primary);
 }
+html body .searchbox button{ border:1px solid var(--primary); border-radius:var(--r-sm); font-weight:600; filter:none; }
 /* Löschen */
 html body :is(.delete,.btn-red,.btn-reset){
   background:var(--danger);
   color:var(--on-danger);
   border-color:var(--danger);
 }
+/* Löschen in Tabellenzeilen: nur Symbol/Text rot, sonst steht in jeder Zeile eine rote Fläche */
+html body td .delete{ background:var(--neutral); color:var(--danger-text); border-color:var(--border); }
 /* „Zurücksetzen“ ist keine Löschaktion */
 html body .btn-reset{ background:var(--neutral); color:var(--on-neutral); border-color:var(--border); }
 html body .filter-summary .btn-new{ background:var(--neutral); color:var(--on-neutral); border-color:var(--border); }
@@ -131,6 +134,7 @@ html body .theme-toggle{
   html body :is(.save,.btn-edit,.btn-search,.btn-green):hover{ background:var(--primary-hover); filter:none; }
   html body :is(.form-container input[type="submit"],.form-container button[type="submit"], .admin-inline-form input[type="submit"],.admin-inline-form button[type="submit"], .searchbox button):hover{ background:var(--primary-hover); filter:none; }
   html body :is(.delete,.btn-red):hover{ background:var(--danger-hover); filter:none; }
+  html body td .delete:hover{ background:var(--danger); color:var(--on-danger); }
 }
 
 /* Filterknöpfe: immer neutral, nur der aktive ist blau (steht bewusst nach allen anderen Knopfregeln;

@@ -10,9 +10,10 @@
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
 <script src="/sammlung/assets/edit.js?v=4" defer></script>
-<link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
+<link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
 <link rel="stylesheet" href="/sammlung/assets/edit.css?v=5">
-<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
+<?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
 
 
@@ -50,7 +51,7 @@
   <div class="edit-leiste edit-speichern">
     <a class="btn back" href="<?= htmlspecialchars($backUrl ?: $listUrl) ?>" title="Zurück zur Liste"><?= icon('back') ?> <span class="nur-gross">Zurück</span><span class="nur-klein">Abbrechen</span></a>
     <button type="submit" class="btn save" form="f" name="post_action" value="stay" title="Speichern"><?= icon('save') ?> Speichern</button>
-    <button type="submit" class="btn save" form="f" name="post_action" value="next" <?= $next_id ? '' : 'disabled' ?>
+    <button type="submit" class="btn" form="f" name="post_action" value="next" <?= $next_id ? '' : 'disabled' ?>
             title="Speichern und zum nächsten Datensatz springen"><?= icon('save') ?> <span class="nur-gross">Speichern &amp; Nächster</span><span class="nur-klein">&amp; Weiter</span></button>
   </div>
 
@@ -126,6 +127,11 @@
         'Link zum Blog' => 'Links & Notizen', 'Link zu YouTube' => 'Links & Notizen',
         'Beschreibung' => 'Links & Notizen', 'SammlungBild1' => 'Links & Notizen',
       ];
+      // Beschriftungen, wo der Spaltenname nicht passt (gleich wie in der Detailansicht view.php)
+      $feldNamen = [
+        'VerbautIn' => 'Gehört zu', 'Verpackung Status' => 'Originalverpackung dabei', 'Datenträger Status' => 'Datenträger vorhanden',
+        'Datentraeger' => 'Datenträger', 'Anleitung Status' => 'Anleitung dabei', 'Sonstiges' => 'Sonstiges dabei',
+      ];
       // Felder, die die volle Kartenbreite bekommen (statt 2-Spalten-Grid)
       $wideFields = ['Bezeichnung','Zustand','Barcode','Sonstiges Beschreibung','Link zum Blog','Link zu YouTube','Beschreibung','SammlungBild1'];
       $currentGroup = null;
@@ -150,7 +156,7 @@
               }
           ?>
             <div class="field<?= $isWide ? ' wide' : '' ?><?= $type === 'checkbox' ? ' checkbox-field' : '' ?>" data-col="<?= htmlspecialchars($htmlName) ?>">
-  <label class="label" for="<?= $fid ?>"><?= htmlspecialchars($col === 'VerbautIn' ? 'Gehört zu' : $col) ?><?= $col === 'Bezeichnung' ? ' (Pflichtfeld)' : '' ?></label>
+  <label class="label" for="<?= $fid ?>"><?= htmlspecialchars($feldNamen[$col] ?? $col) ?><?= $col === 'Bezeichnung' ? ' (Pflichtfeld)' : '' ?></label>
 
   <?php if ($type === 'textarea'): ?>
 

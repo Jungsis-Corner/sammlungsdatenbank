@@ -124,7 +124,7 @@ $to = safe_target($_GET['to'] ?? null);
   <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
   <script src="/sammlung/assets/login.js?v=1" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/seite.css?v=2">
-  <link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+  <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 </head>
 <body class="seite">
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>

@@ -74,7 +74,7 @@ function boot_maintenance(): void {
        . '<meta name="robots" content="noindex">'
        . '<title>Wartungsarbeiten – ' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title>'
        . '<link rel="stylesheet" href="/sammlung/assets/seite.css?v=2">'
-       . '<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">'
+       . '<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">'
        . '</head><body class="seite"><main id="inhalt"><div class="karte"><h1>Wartungsarbeiten</h1>'
        . '<p>Die Sammlung wird gerade aktualisiert und ist in Kürze wieder erreichbar. Bitte versuche es in ein paar Minuten noch einmal.</p>'
        . '</div></main></body></html>';

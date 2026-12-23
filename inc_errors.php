@@ -32,7 +32,7 @@ function error_page_html(int $status, string $title, string $text, string $linkH
 <title>' . $e($title) . ' – ' . $e($appTitle) . '</title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <link rel="stylesheet" href="/sammlung/assets/seite.css?v=2">
-<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 </head>
 <body class="seite">
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>

@@ -379,10 +379,10 @@ $isMuseum = !empty($_SESSION['museum_mode']);
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="<?= $isMuseum ? 'Museum' : 'Sammlung'; ?>">
-  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
+  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
   <link rel="stylesheet" href="/sammlung/assets/liste.css?v=11">
   <script src="/sammlung/assets/liste.js?v=8" defer></script>
-<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <link rel="stylesheet" href="/sammlung/assets/print.css?v=2" media="print">
 </head>
 <body class="index-page <?= !empty($_SESSION['museum_mode']) ? 'museum' : '' ?>">
@@ -472,11 +472,11 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
     </div>
 
     <span class="treffer" role="status">
-      <?= $activeCount ? 'Treffer: ' . (int)$total : 'Gesamt: ' . (int)$total . ' Einträge' ?>
+      <?= $activeCount ? 'Treffer: ' . number_format($total, 0, ',', '.') : 'Gesamt: ' . number_format($total, 0, ',', '.') . ' Einträge' ?>
     </span>
     <span class="spacer"></span>
     <?php if (!$is_guest): ?>
-      <a class="btn-new" href="edit.php?<?= htmlspecialchars(http_build_query($params)) ?>"><?= icon('plus') ?> Neuer Eintrag</a>
+      <a class="btn-new save" href="edit.php?<?= htmlspecialchars(http_build_query($params)) ?>"><?= icon('plus') ?> Neuer Eintrag</a>
     <?php endif; ?>
   </div>
 
@@ -586,7 +586,7 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
 
     <div class="filter-panel-fuss">
       <a class="btn-reset btn" href="<?= $resetHref ?>">Zurücksetzen</a>
-      <button type="button" class="btn save" data-filter-close>Ergebnisse anzeigen (<?= (int)$total ?>)</button>
+      <button type="button" class="btn save" data-filter-close>Ergebnisse anzeigen (<?= number_format($total, 0, ',', '.') ?>)</button>
     </div>
   </aside>
 
@@ -621,7 +621,7 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
   <div class="liste-werkzeug">
     <div class="ansicht-umschalter" role="group" aria-label="Darstellung">
       <button type="button" data-ansicht-wahl="tabelle" aria-pressed="<?= $ansicht === 'tabelle' ? 'true' : 'false' ?>"><?= icon('menu') ?> Tabelle</button>
-      <button type="button" data-ansicht-wahl="raster" aria-pressed="<?= $ansicht === 'raster' ? 'true' : 'false' ?>"><?= icon('filter') ?> Raster</button>
+      <button type="button" data-ansicht-wahl="raster" aria-pressed="<?= $ansicht === 'raster' ? 'true' : 'false' ?>"><?= icon('grid') ?> Raster</button>
     </div>
     <label class="sort-wahl">Sortieren
       <select data-sort aria-label="Sortierung">
@@ -645,7 +645,7 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
 
 <div class="liste-ergebnis-inhalt" data-ansicht="<?= $ansicht ?>">
 <table class="list" role="table" data-ctx="<?= htmlspecialchars(json_encode($ctx), ENT_QUOTES, 'UTF-8') ?>" data-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-  <caption class="sr-only">Sammlung, Seite <?= (int)$page ?> von <?= (int)$pages ?>, <?= (int)$total ?> Einträge</caption>
+  <caption class="sr-only">Sammlung, Seite <?= (int)$page ?> von <?= (int)$pages ?>, <?= number_format($total, 0, ',', '.') ?> Einträge</caption>
   <thead>
     <tr role="row">
       <th scope="col" class="c-bild"><span class="sr-only">Bild</span></th>

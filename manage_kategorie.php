@@ -278,7 +278,7 @@ $loeschAction = $self . ($search !== '' ? '?q=' . urlencode($search) : '');
           <?php $editHref = $self . '?id=' . $n['id'] . ($search !== '' ? '&q=' . urlencode($search) : ''); ?>
           <tr class="zeile-klick" data-href="<?= $e($editHref) ?>">
             <td class="col-id c-id is-numeric"><?= $n['id'] ?></td>
-            <td class="c-name"><span class="einzug"><?= str_repeat('&nbsp;&nbsp;&nbsp;', $search === '' ? $n['depth'] : 0) . ($n['depth'] && $search === '' ? '↳ ' : '') ?></span><a class="zeilenlink" href="<?= $e($editHref) ?>" title="Bearbeiten"><?= $e($n['name']) ?></a>
+            <td class="c-name"><span class="einzug"><?= str_repeat('&nbsp;&nbsp;&nbsp;', $search === '' ? $n['depth'] : 0) . ($n['depth'] && $search === '' ? '↳&nbsp;' : '') ?></span><a class="zeilenlink" href="<?= $e($editHref) ?>" title="Bearbeiten"><?= $e($n['name']) ?></a>
               <?php if ($n['parent'] !== null && $search !== ''): ?><small>(in <?= $e($namen[$n['parent']] ?? '') ?>)</small><?php endif; ?></td>
             <td class="c-ebene"><?= $e(KAT_EBENEN[$n['ebene']] ?? $n['ebene']) ?></td>
             <td class="is-numeric c-info"><?= $verw ?><span class="sr-only"> Einträge</span><span class="nur-karte"> <?= $verw === 1 ? 'Eintrag' : 'Einträge' ?> · <?= $e(KAT_EBENEN[$n['ebene']] ?? $n['ebene']) ?></span></td>

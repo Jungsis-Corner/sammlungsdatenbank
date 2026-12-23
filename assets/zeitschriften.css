@@ -15,6 +15,7 @@ table.zs-tabelle{ width:100%; border-collapse:collapse; background:var(--surface
 a.zs-heft{ display:block; font-size:var(--fs-sm); }
 a.zs-heft .ico, .zs-tabelle td.c-slg a .ico{ width:14px; height:14px; margin:0 2px 0 0; }
 .zs-tabelle td.c-slg a, a.zs-zu{ font-weight:600; }
+.zs-tabelle td a:not(.btn), a.zs-heft, a.zs-zu{ color:var(--link); }   /* Links mit Klasse färbt base.css nicht */
 .zs-tabelle tr.leer td{ border-bottom:0; }
 
 /* Prüfseite */

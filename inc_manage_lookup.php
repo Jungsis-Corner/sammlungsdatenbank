@@ -271,7 +271,7 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
   <?php endif; ?>
 
   <!-- Liste -->
-  <p class="v-unter" aria-live="polite"><?= $e($total) ?> <?= $total === 1 ? 'Eintrag' : 'Einträge' ?><?= $search !== '' ? ' zu „' . $e($search) . '“' : '' ?></p>
+  <p class="v-unter" aria-live="polite"><?= number_format($total, 0, ',', '.') ?> <?= $total === 1 ? 'Eintrag' : 'Einträge' ?><?= $search !== '' ? ' zu „' . $e($search) . '“' : '' ?></p>
   <div class="table-wrap">
     <table class="vtabelle">
       <caption class="sr-only"><?= $e($cfg['title']) ?>, Seite <?= $page ?> von <?= $pages ?></caption>

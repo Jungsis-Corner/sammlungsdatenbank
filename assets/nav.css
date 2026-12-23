@@ -10,7 +10,10 @@ nav.appnav a[aria-current="page"]{ font-weight:700; background:var(--surface-2);
 .appbar-icon{ flex:0 0 auto; width:var(--tap); height:var(--tap); padding:0; display:inline-flex; align-items:center; justify-content:center; }
 .appbar-icon .ico{ margin:0; width:22px; height:22px; }
 
-@media (max-width:599px){ .appnav{ display:none; } }
+@media (max-width:599px){
+  .appnav{ display:none; }
+  .appbar-icon{ margin-left:auto; }   /* Hell/Dunkel-Knopf rechts, wenn die Links dazwischen fehlen */
+}
 
 /* ---------- Seitenspalte: obere Leiste, Pfad und Inhalt stehen in derselben, mittig zentrierten Spalte ----------
    (sonst steht die Navigation auf breiten Bildschirmen weit rechts, der Inhalt links) */

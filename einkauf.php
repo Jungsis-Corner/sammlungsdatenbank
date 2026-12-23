@@ -362,7 +362,7 @@ $toggleNamen = ['Foto_erstellt' => 'Foto', 'DB_Eintrag_erstellt' => 'DB', 'Foto_
 
   <div class="v-knoepfe ek-kopf">
     <a class="btn save" href="einkauf_edit.php?id=0&amp;back=<?= urlencode('einkauf.php') ?>"><?= icon('plus') ?> Neuer Einkauf</a>
-    <span class="v-unter" aria-live="polite"><?= $total ?> <?= $total === 1 ? 'Einkauf' : 'Einkäufe' ?><?= $chips ? ' (gefiltert)' : '' ?></span>
+    <span class="v-unter" aria-live="polite"><?= number_format($total, 0, ',', '.') ?> <?= $total === 1 ? 'Einkauf' : 'Einkäufe' ?><?= $chips ? ' (gefiltert)' : '' ?></span>
   </div>
 
   <!-- Filter -->
@@ -453,7 +453,7 @@ $toggleNamen = ['Foto_erstellt' => 'Foto', 'DB_Eintrag_erstellt' => 'DB', 'Foto_
     <input type="hidden" name="action" value="toggle">
     <input type="hidden" name="back" value="<?= $e($self) ?>">
     <table class="ek-tabelle">
-      <caption class="sr-only">Einkäufe (<?= $total ?>), Seite <?= $page ?> von <?= $pages ?></caption>
+      <caption class="sr-only">Einkäufe (<?= number_format($total, 0, ',', '.') ?>), Seite <?= $page ?> von <?= $pages ?></caption>
       <thead>
         <tr>
           <th scope="col" class="c-datum"><?= sort_link('Bestellt','Bestelldatum',$sort,$dir) ?></th>

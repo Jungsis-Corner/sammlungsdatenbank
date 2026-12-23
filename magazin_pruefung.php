@@ -139,7 +139,7 @@ function pruef_knopf(string $wert, string $text, string $icon, string $klasse, s
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
   <script src="/sammlung/assets/zeitschriften.js?v=1" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/einkauf.css?v=2">
-  <link rel="stylesheet" href="/sammlung/assets/zeitschriften.css?v=1">
+  <link rel="stylesheet" href="/sammlung/assets/zeitschriften.css?v=2">
   <link rel="stylesheet" href="/sammlung/assets/typeahead.css?v=1">
 </head>
 <body class="admin-page einkauf-page">
@@ -217,7 +217,7 @@ function pruef_knopf(string $wert, string $text, string $icon, string $klasse, s
 
     <ul class="zp-zahlen" aria-label="Verknüpfungen nach Status">
       <?php foreach (MAGAZIN_STATUS as $k => $n): ?>
-        <li><a href="magazin_pruefung.php?status=<?= $e($k) ?>"<?= $status === $k ? ' aria-current="true"' : '' ?>><?= $e($n) ?>: <?= (int)($zahlen[$k] ?? 0) ?></a></li>
+        <li><a href="magazin_pruefung.php?status=<?= $e($k) ?>"<?= $status === $k ? ' aria-current="true"' : '' ?>><?= $e($n) ?>: <?= number_format((int)($zahlen[$k] ?? 0), 0, ',', '.') ?></a></li>
       <?php endforeach; ?>
     </ul>
 
@@ -233,9 +233,9 @@ function pruef_knopf(string $wert, string $text, string $icon, string $klasse, s
       <button type="submit" class="btn"><?= icon('search') ?> Suchen</button>
     </form>
 
-    <h2>Verknüpfungen mit Status „<?= $e(MAGAZIN_STATUS[$status]) ?>“: <?= $total ?></h2>
+    <h2>Verknüpfungen mit Status „<?= $e(MAGAZIN_STATUS[$status]) ?>“: <?= number_format($total, 0, ',', '.') ?></h2>
     <table class="zs-tabelle">
-      <caption class="sr-only">Verknüpfungen mit Status <?= $e(MAGAZIN_STATUS[$status]) ?> (<?= $total ?>), Seite <?= $page ?> von <?= $pages ?></caption>
+      <caption class="sr-only">Verknüpfungen mit Status <?= $e(MAGAZIN_STATUS[$status]) ?> (<?= number_format($total, 0, ',', '.') ?>), Seite <?= $page ?> von <?= $pages ?></caption>
       <thead>
         <tr>
           <th scope="col" class="c-titel">Artikel</th>

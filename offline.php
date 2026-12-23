@@ -11,7 +11,7 @@ header('Cache-Control: no-cache');
 <title>Keine Verbindung – Sammlung</title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
 <link rel="stylesheet" href="/sammlung/assets/seite.css?v=2">
-<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 </head>
 <body class="seite">
 <main id="inhalt" tabindex="-1">

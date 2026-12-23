@@ -301,11 +301,12 @@ $hatBild = (bool)image_parse($bild);
 <meta name="format-detection" content="telephone=no">
 <title><?= $e($pageTitle) ?></title>
 <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
-<link rel="stylesheet" href="/sammlung/assets/nav.css?v=3">
+<link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
 <link rel="stylesheet" href="/sammlung/assets/detail.css?v=4">
-<link rel="stylesheet" href="/sammlung/assets/base.css?v=4">
+<link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <link rel="stylesheet" href="/sammlung/assets/print.css?v=2" media="print">
 <script src="/sammlung/assets/detail.js?v=2" defer></script>
+<?php include __DIR__ . '/inc_pwa_head.php'; ?>
 </head>
 <body class="view-page">
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
@@ -461,7 +462,7 @@ tr_meta('Link zu YouTube', $ytHtml, true);
         <h2>Mehr aus der Sammlung</h2>
         <div class="verwandt-liste">
           <?php foreach ($verwandt as [$vl, $vn, $vh]): ?>
-            <a class="btn btn-search" href="<?= $e($vh) ?>"><?= icon('search') ?> <?= $e($vl) ?>: <?= $e($vn) ?></a>
+            <a class="btn" href="<?= $e($vh) ?>"><?= icon('search') ?> <?= $e($vl) ?>: <?= $e($vn) ?></a>
           <?php endforeach; ?>
         </div>
       </section>
