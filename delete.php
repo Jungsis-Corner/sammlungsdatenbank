@@ -21,6 +21,7 @@ $return = filter_keep_params($_POST);
 $stmt = $conn->prepare("DELETE FROM Sammlung WHERE ID = ?");
 $stmt->bind_param("i", $id);
 $stmt->execute();
+$geloescht = $stmt->affected_rows > 0;
 $stmt->close();
 
 // 3) Optional: Seite anpassen, falls nach dem Löschen leer
@@ -55,8 +56,8 @@ $curPage = isset($return['page']) ? max(1, (int)$return['page']) : 1;
 if ($curPage > $pages) $curPage = $pages;
 $return['page'] = $curPage;
 
-// kleine Erfolgsmeldung (einmalig über die Session, nicht in der URL)
-flash_set('Eintrag wurde gelöscht.', 'success');
+// kurze Meldung (einmalig über die Session, nicht in der URL)
+flash_set($geloescht ? 'Eintrag wurde gelöscht.' : 'Nichts gelöscht: Diesen Eintrag gibt es nicht (mehr).', $geloescht ? 'success' : 'error');
 
 // 4) Zurück zur Liste – mit allen Filtern/Sortierung/Seite
 header('Location: index.php?' . http_build_query($return));

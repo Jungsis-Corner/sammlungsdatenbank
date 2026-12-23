@@ -17,6 +17,8 @@ if ($id > 0) {
   $stmt = $conn->prepare("DELETE FROM Einkauf WHERE ID=?");
   $stmt->bind_param('i', $id);
   $stmt->execute();
+  $geloescht = $stmt->affected_rows > 0;
+  flash_set($geloescht ? 'Einkauf wurde gelöscht.' : 'Nichts gelöscht: Diesen Einkauf gibt es nicht (mehr).', $geloescht ? 'success' : 'error');
 }
 
 header('Location: '.$back);
