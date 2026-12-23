@@ -50,11 +50,21 @@ function igdb_ids_by_kategorie_id(int $katId): array {
   return is_array($v) ? $v : [$v];
 }
 
-/* ===================== IGDB-Helfer (NEU) ===================== */
+/* ===================== IGDB-Helfer ===================== */
+/**
+ * Pfad im eigenen Zwischenspeicher cache/igdb/ (per .htaccess gesperrt, nicht der gemeinsame Temp-Ordner des Webspaces)
+ * oder null, wenn der Ordner fehlt und sich nicht anlegen lässt; dann läuft alles ohne Zwischenspeicher.
+ */
+function igdb_cache_file(string $name): ?string {
+    $dir = __DIR__ . '/cache/igdb';
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    return is_dir($dir) && is_writable($dir) ? $dir . '/' . $name : null;
+}
+
 function igdb_token(): string {
     global $IGDB_DIAG;
-    $cache = sys_get_temp_dir().'/igdb_token.json';
-    if (is_file($cache)) {
+    $cache = igdb_cache_file('token.json');
+    if ($cache !== null && is_file($cache)) {
         $c = json_decode(@file_get_contents($cache), true);
         if (!empty($c['access_token']) && time() < (($c['expires_at'] ?? 0) - 300)) {
             return $c['access_token'];
@@ -95,7 +105,7 @@ function igdb_token(): string {
     $tok = $j['access_token'] ?? '';
     $exp = (int)($j['expires_in'] ?? 0);
     if ($tok && $exp) {
-        @file_put_contents($cache, json_encode([
+        if ($cache !== null) @file_put_contents($cache, json_encode([
             'access_token' => $tok,
             'expires_at'   => time() + $exp
         ]));
@@ -236,8 +246,8 @@ function translate_to_de(string $text): string {
   if ($text === '') return $text;
 
   $hash  = sha1('en2de|'.$text);
-  $cache = sys_get_temp_dir()."/igdb_tr_{$hash}.txt";
-  if (is_file($cache)) {
+  $cache = igdb_cache_file("tr_{$hash}.txt");
+  if ($cache !== null && is_file($cache)) {
     $cached = @file_get_contents($cache);
     if ($cached !== false && $cached !== '') return $cached;
   }
@@ -269,7 +279,7 @@ function translate_to_de(string $text): string {
     if ($res !== false && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) {
       $j = json_decode($res, true);
       $out = $j['translations'][0]['text'] ?? '';
-      if ($out !== '') { @file_put_contents($cache, $out); curl_close($ch); return $out; }
+      if ($out !== '') { if ($cache !== null) @file_put_contents($cache, $out, LOCK_EX); curl_close($ch); return $out; }
     } else {
       $IGDB_DIAG[] = 'DEEPL: HTTP '.curl_getinfo($ch, CURLINFO_HTTP_CODE).' | '.substr((string)$res,0,200);
     }
@@ -294,7 +304,7 @@ function translate_to_de(string $text): string {
     if ($res !== false && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) {
       $j = json_decode($res, true);
       $out = $j['translatedText'] ?? '';
-      if ($out !== '') { @file_put_contents($cache, $out); curl_close($ch); return $out; }
+      if ($out !== '') { if ($cache !== null) @file_put_contents($cache, $out, LOCK_EX); curl_close($ch); return $out; }
     } else {
       $IGDB_DIAG[] = 'LT: HTTP '.curl_getinfo($ch, CURLINFO_HTTP_CODE).' | '.substr((string)$res,0,200);
     }

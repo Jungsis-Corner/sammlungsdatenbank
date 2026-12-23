@@ -48,6 +48,7 @@ docs/Überarbeitungsplan*.md
 # --- Miniatur-Cache und lokale Bilder (nur die Platzhalter-Dateien gehören ins Repo) ---
 cache/thumbs/*
 !cache/thumbs/.gitkeep
+cache/igdb/
 medien/*
 !medien/.gitkeep
 !medien/.htaccess
