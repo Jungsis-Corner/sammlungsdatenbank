@@ -94,7 +94,7 @@ dialog.v-dialog h2{ margin:0 0 var(--s2); font-size:var(--fs-lg); }
 
 /* ---------- Pflegeseiten: iPhone = Kartenliste ---------- */
 @media (max-width:599px){
-  body.admin-page{ padding:12px; }
+  body.admin-page{ padding:12px 12px calc(76px + env(safe-area-inset-bottom)); }   /* Platz für die untere Leiste */
   .admin-page h1{ font-size:var(--fs-lg); }
   .vtabelle thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
   .vtabelle, .vtabelle tbody{ display:block; }

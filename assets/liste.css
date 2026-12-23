@@ -4,7 +4,7 @@
    base.css wird danach geladen und vereinheitlicht die Knöpfe.
    ========================================================= */
 
-body{ font-family:Arial,Helvetica,sans-serif; font-size:.8333rem; padding:20px; }
+body{ font-family:Arial,Helvetica,sans-serif; font-size:.9375rem; padding:20px; }
 h1{ color:#1a3a8a; text-align:center; }
 html[data-theme="dark"] h1{ color:#a9b8ff !important; }
 html{ scroll-behavior:smooth; }
@@ -272,16 +272,6 @@ body.museum .searchbox input{ font-size:18px; padding:12px; }
 .stat{ display:flex; flex-wrap:wrap; gap:var(--s2); align-items:center; font-size:.95em; }
 .stat .chip{ display:inline-block; padding:6px 10px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); }
 
-/* untere Navigation (nur iPhone) und „Mehr“-Dialog */
-.bottomnav{ display:none; }
-.mehr-dialog{ border:1px solid var(--border); border-radius:var(--r-md) var(--r-md) 0 0; padding:0; background:var(--surface); color:var(--text);
-  width:100%; max-width:none; margin:auto 0 0; max-height:80vh; }
-.mehr-dialog::backdrop{ background:rgba(0,0,0,.55); }
-.mehr-liste{ display:flex; flex-direction:column; gap:4px; padding:var(--s3); padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom)); }
-div.mehr-liste a{ display:flex; align-items:center; gap:10px; min-height:var(--tap); padding:8px 10px; border-radius:var(--r-sm); color:var(--text); text-decoration:none; }
-div.mehr-liste a:hover{ background:var(--surface-2); }
-.mehr-liste .btn{ margin-top:var(--s2); justify-content:center; }
-
 /* „Neuer Eintrag“ über der Liste */
 .btn-new{ display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:var(--r-sm); text-decoration:none; }
 
@@ -326,16 +316,6 @@ nav.pagination a:hover{ background:var(--neutral-hover); }
   .appbar-titel{ flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs-base); }
   .appbar .searchbox{ order:3; flex:1 1 100%; max-width:none; }
   .appnav{ display:none; }
-  .bottomnav{
-    display:flex; position:fixed; left:0; right:0; bottom:0; z-index:1800; background:var(--surface);
-    border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom);
-  }
-  nav.bottomnav a, nav.bottomnav button{
-    flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px;
-    background:none; border:0; color:var(--muted); font:inherit; font-size:.75rem; text-decoration:none; cursor:pointer;
-  }
-  nav.bottomnav a[aria-current="page"]{ color:var(--primary); font-weight:600; }
-  .bottomnav .ico{ width:24px; height:24px; margin:0; }
   .pagination:not(.pagination-unten){ display:none; }
   .pagination-unten{
     position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:1700; margin:0;
@@ -350,6 +330,14 @@ nav.pagination a:hover{ background:var(--neutral-hover); }
   .back-to-top.show{ display:inline-flex; }
   html body .back-to-top{ border-radius:50%; }
   .back-to-top .ico{ width:22px; height:22px; margin:0; }
+  /* der erste Eintrag soll weit oben stehen: Kennzahlen stehen unter „Statistik“, Filter und Trefferzahl in einer Zeile */
+  .statleiste{ display:none; }
+  .liste-kopf, .liste-werkzeug{ margin-bottom:var(--s1); }
+  .liste-layout{ row-gap:var(--s1); }
+  .liste-kopf .spacer{ display:none; }
+  .liste-kopf .treffer{ margin-left:auto; }
+  .liste-kopf .chips{ order:3; flex:1 1 100%; }
+  table.list{ margin-top:0; }
   /* „Hinzufügen“ steckt in der unteren Leiste */
   .liste-kopf .btn-new, .neu-unten{ display:none; }
 }

@@ -254,7 +254,7 @@ $toggleNamen = ['Foto_erstellt' => 'Foto', 'DB_Eintrag_erstellt' => 'DB', 'Foto_
   <link rel="stylesheet" href="/sammlung/assets/einkauf.css?v=2">
 </head>
 <body class="admin-page einkauf-page">
-<?= admin_header([['Einkäufe', '']]) ?>
+<?= admin_header([['Einkäufe', '']], null, false) ?>
 
 <main id="inhalt" tabindex="-1">
   <h1>Einkäufe</h1>

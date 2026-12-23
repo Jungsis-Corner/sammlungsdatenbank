@@ -10,15 +10,17 @@ require_once __DIR__ . '/inc_nav.php';
 function admin_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 
 /**
- * Obere Leiste + Pfad. $krumen: Pfad nach „Einstellungen“, z. B. [['Material', '']] (leer = aktuelle Seite).
- * $navOpt: Optionen für nav_appnav() (Standard: Admin); $unterEinstellungen=false lässt „Einstellungen“ im Pfad weg (z. B. Statistik).
+ * Obere Leiste, untere Leiste (iPhone) und Pfad. $krumen: Pfad nach „Einstellungen“, z. B. [['Material', '']] (leer = aktuelle Seite).
+ * $navOpt: Optionen für nav_appnav() und nav_bottom() (Standard: Admin); $unterEinstellungen=false lässt „Einstellungen“ im Pfad weg (z. B. Statistik).
  */
 function admin_header(array $krumen = [], ?array $navOpt = null, bool $unterEinstellungen = true): string {
     $title = defined('APP_TITLE') ? (string)APP_TITLE : 'Sammlung';
+    $navOpt ??= ['is_guest' => false, 'is_admin' => true, 'museum' => false, 'export' => true, 'params' => []];
     $out  = '<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>';
     $out .= '<header class="appbar"><p class="appbar-titel"><a href="index.php">' . admin_e($title) . '</a></p>'
-          . nav_appnav($navOpt ?? ['is_guest' => false, 'is_admin' => true, 'museum' => false, 'export' => true, 'params' => []])
-          . '<button type="button" id="themeToggle" class="btn theme-toggle appbar-icon" title="Hell/Dunkel umschalten"></button></header>';
+          . nav_appnav($navOpt)
+          . '<button type="button" id="themeToggle" class="btn theme-toggle appbar-icon" title="Hell/Dunkel umschalten"></button></header>'
+          . nav_bottom($navOpt);
     $out .= '<nav class="krumen" aria-label="Pfad"><ol><li><a href="index.php">Sammlung</a></li>';
     if ($krumen) {
         if ($unterEinstellungen) $out .= '<li><a href="einstellungen.php">Einstellungen</a></li>';

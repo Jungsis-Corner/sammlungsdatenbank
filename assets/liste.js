@@ -138,6 +138,19 @@
     });
   });
 
+  // Noch nichts gewählt: die Ansicht markieren, die liste.css bei dieser Breite zeigt (ab 900 px Tabelle, sonst Raster)
+  var tabelleBreit = window.matchMedia ? window.matchMedia('(min-width: 900px)') : { matches: true };
+  function standardMarkieren() {
+    var inhalt = document.querySelector('.liste-ergebnis-inhalt');
+    if (!inhalt || inhalt.getAttribute('data-ansicht') !== 'auto') return;
+    var aktiv = tabelleBreit.matches ? 'tabelle' : 'raster';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ansicht-wahl]'), function (x) {
+      x.setAttribute('aria-pressed', x.getAttribute('data-ansicht-wahl') === aktiv ? 'true' : 'false');
+    });
+  }
+  standardMarkieren();
+  if (tabelleBreit.addEventListener) tabelleBreit.addEventListener('change', standardMarkieren);
+
   /* ---------- Tabelle: Klick auf die Zeile öffnet den Eintrag (der Titel bleibt der echte Link) ---------- */
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -161,28 +174,6 @@
       else if (y < letzteY - 8 || y <= 0) leiste.classList.remove('versteckt');
       letzteY = y;
     }, { passive: true });
-  }
-
-  /* ---------- Untere Navigation: Suche und Mehr ---------- */
-  Array.prototype.forEach.call(document.querySelectorAll('[data-nav-suche]'), function (b) {
-    b.addEventListener('click', function () {
-      var feld = document.getElementById('suchfeld');
-      window.scrollTo(0, 0);
-      if (leiste) leiste.classList.remove('versteckt');
-      if (feld && feld.focus) feld.focus();   // direkt im Tipp-Ereignis, damit iOS die Tastatur öffnet
-    });
-  });
-  var mehr = document.getElementById('mehrDialog');
-  if (mehr) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-nav-mehr]'), function (b) {
-      b.addEventListener('click', function () {
-        if (typeof mehr.showModal === 'function') mehr.showModal(); else mehr.setAttribute('open', '');
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-nav-mehr-zu]'), function (b) {
-      b.addEventListener('click', function () { if (typeof mehr.close === 'function') mehr.close(); else mehr.removeAttribute('open'); });
-    });
-    mehr.addEventListener('click', function (e) { if (e.target === mehr && typeof mehr.close === 'function') mehr.close(); });   // Tipp auf den abgedunkelten Rand
   }
 
   /* ---------- Nach oben ---------- */

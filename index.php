@@ -186,7 +186,6 @@ $agg_sql = "
 ";
 $agg = ($aggRes = db_select($conn, $agg_sql, $flt['types'], $flt['values'])) ? $aggRes->fetch_row() : [0, 0, 0];
 $total      = (int)($agg[0] ?? 0);
-$totalCount = $total;                                     // Einträge unter den aktuellen Filtern
 $yearCount  = (int)($agg[1] ?? 0);                        // davon mit Jahr
 $sumValue   = $is_guest ? null : (float)($agg[2] ?? 0.0); // Summe Wert (nur Admin)
 $pages      = max(1, (int)ceil($total / $limit));
@@ -345,9 +344,10 @@ $isMuseum = !empty($_SESSION['museum_mode']);
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="<?= $isMuseum ? 'Museum' : 'Sammlung'; ?>">
-  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=4">
-  <link rel="stylesheet" href="/sammlung/assets/liste.css?v=11">
-  <script src="/sammlung/assets/liste.js?v=8" defer></script>
+  <link rel="stylesheet" href="/sammlung/assets/nav.css?v=5">
+  <link rel="stylesheet" href="/sammlung/assets/liste.css?v=12">
+  <script src="/sammlung/assets/nav.js?v=1" defer></script>
+  <script src="/sammlung/assets/liste.js?v=9" defer></script>
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
 <link rel="stylesheet" href="/sammlung/assets/print.css?v=2" media="print">
 </head>
@@ -409,7 +409,6 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
 <!-- ===== Kennzahlen ===== -->
 <div class="statleiste">
   <div class="stat">
-    <span class="chip">Einträge: <strong><?= number_format($totalCount,0,',','.') ?></strong></span>
     <span class="chip">mit Jahr: <strong><?= number_format($yearCount,0,',','.') ?></strong></span>
     <?php if (!$is_guest && isset($sumValue) && !$isMuseum): ?>
       <span class="chip">Σ&nbsp;Wert: <strong><?= number_format($sumValue,2,',','.') ?> €</strong></span>
@@ -425,6 +424,7 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
       <?= icon('filter') ?> Filter<?php if ($activeCount): ?> <span class="count-badge"><?= (int)$activeCount ?></span><?php endif; ?>
     </button>
 
+    <?php if ($activeCount): ?>
     <div class="chips" role="group" aria-label="Aktive Filter">
       <?php foreach ($activeBadges as $badge):
         $removeLink = url_remove_only(array_keys($badge['remove'])); ?>
@@ -436,9 +436,10 @@ $gruppeOffen = fn(bool $aktiv, bool $standard = false) => ($aktiv || $standard) 
         <a class="chip-filter chip-alle" href="<?= $resetHref ?>">Alle Filter löschen</a>
       <?php endif; ?>
     </div>
+    <?php endif; ?>
 
     <span class="treffer" role="status">
-      <?= $activeCount ? 'Treffer: ' . number_format($total, 0, ',', '.') : 'Gesamt: ' . number_format($total, 0, ',', '.') . ' Einträge' ?>
+      <?= $activeCount ? 'Treffer: ' . number_format($total, 0, ',', '.') : number_format($total, 0, ',', '.') . ' Einträge' ?>
     </span>
     <span class="spacer"></span>
     <?php if (!$is_guest): ?>

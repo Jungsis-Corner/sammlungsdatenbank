@@ -1,4 +1,4 @@
-/* nav.css – obere Leiste und Navigationslinks (gemeinsam für Liste und Detailseite), Phase 5b/5c */
+/* nav.css – obere Leiste und Navigationslinks (alle Seiten) sowie untere Leiste auf dem iPhone (Liste und Verwaltungsseiten); Verhalten in nav.js */
 /* ---------- Obere Leiste: Titel, Suche, Navigation, Theme-Umschalter ---------- */
 .appbar{ display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap; padding:var(--s2) 0 var(--s3); }
 .appbar-titel{ margin:0; font-size:var(--fs-lg); text-align:left; flex:0 1 auto; }
@@ -15,6 +15,18 @@ nav.appnav a[aria-current="page"]{ font-weight:700; background:var(--surface-2);
   .appbar-icon{ margin-left:auto; }   /* Hell/Dunkel-Knopf rechts, wenn die Links dazwischen fehlen */
 }
 
+/* iPad und schmale Fenster: Titel, Suche und Hell/Dunkel-Knopf in der ersten Zeile, Links gemeinsam in der zweiten.
+   Die Liste hat zusätzlich das Suchfeld und braucht dafür mehr Breite. */
+@media (min-width:600px) and (max-width:999px){
+  .appnav{ order:5; flex:1 1 100%; margin-left:0; justify-content:space-between; gap:0; }
+  nav.appnav a{ padding:6px; }
+  .appbar-icon{ margin-left:auto; }
+}
+@media (min-width:1000px) and (max-width:1299px){
+  .index-page .appnav{ order:5; flex:1 1 100%; margin-left:0; }
+  .index-page .appbar-icon{ margin-left:auto; }
+}
+
 /* ---------- Seitenspalte: obere Leiste, Pfad und Inhalt stehen in derselben, mittig zentrierten Spalte ----------
    (sonst steht die Navigation auf breiten Bildschirmen weit rechts, der Inhalt links) */
 body.admin-page, body.edit-page, body.view-page{ --seite-breit:1000px; }
@@ -22,3 +34,26 @@ body.statistik-page{ --seite-breit:1100px; }
 body.edit-page, body.view-page{ --seite-breit:1280px; }
 body.einkauf-page{ --seite-breit:1400px; }
 body > .appbar, body > nav.krumen, body > main{ max-width:var(--seite-breit,none); margin-left:auto; margin-right:auto; }
+
+/* ---------- Untere Navigation (nur iPhone) und „Mehr“-Dialog, nav_bottom() ---------- */
+.bottomnav{ display:none; }
+.mehr-dialog{ border:1px solid var(--border); border-radius:var(--r-md) var(--r-md) 0 0; padding:0; background:var(--surface); color:var(--text);
+  width:100%; max-width:none; margin:auto 0 0; max-height:80vh; }
+.mehr-dialog::backdrop{ background:rgba(0,0,0,.55); }
+.mehr-liste{ display:flex; flex-direction:column; gap:4px; padding:var(--s3); padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom)); }
+div.mehr-liste a{ display:flex; align-items:center; gap:10px; min-height:var(--tap); padding:8px 10px; border-radius:var(--r-sm); color:var(--text); text-decoration:none; }
+div.mehr-liste a:hover{ background:var(--surface-2); }
+div.mehr-liste a[aria-current="page"]{ font-weight:700; background:var(--surface-2); }
+.mehr-liste .btn{ margin-top:var(--s2); justify-content:center; }
+@media (max-width:599px){
+  .bottomnav{
+    display:flex; position:fixed; left:0; right:0; bottom:0; z-index:1800; background:var(--surface);
+    border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.bottomnav a, nav.bottomnav button{
+    flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px;
+    background:none; border:0; color:var(--muted); font:inherit; font-size:.75rem; text-decoration:none; cursor:pointer;
+  }
+  nav.bottomnav a[aria-current="page"]{ color:var(--primary); font-weight:600; }
+  .bottomnav .ico{ width:24px; height:24px; margin:0; }
+}
