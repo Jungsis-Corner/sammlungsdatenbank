@@ -189,6 +189,15 @@ for p in "?standort=1" "?box=1" "?sort=Wert&dir=desc" "?sort=Standort&dir=desc" 
 done
 curl -s -b "$G" "$B/index.php?standort=1" | grep -q 'Standort: ' && bad "Gast sieht den Namen des Standorts" || ok
 
+# ---------- Listen statt einfacher Werte in der Adresse (?q[]=x): kein Fehler 500 ----------
+for p in index.php view.php export.php einkauf.php zeitschriften.php manage_material.php manage_kategorie.php edit.php; do
+  for k in q sort filter material box; do
+    code=$(curl -g -s -b "$J" -o /dev/null -w "%{http_code}" "$B/$p?$k[]=x&id=$ID1")
+    [ "$code" = 200 ] && ok || bad "$p?$k[]=x: HTTP $code (erwartet 200)"
+  done
+done
+code=$(curl -g -s -o /dev/null -w "%{http_code}" "$B/login.php?to[]=x"); [ "$code" = 200 ] && ok || bad "login.php?to[]=x: HTTP $code (erwartet 200)"
+
 # ---------- Filter-Seiten (Auszug, die vollständige Prüfung steht in tests/filter_check.sh) ----------
 for p in "index.php?filter=spiel" "index.php?verkauf=1" "index.php?standort=1" "index.php?box=1" "index.php?material=1"; do
   check "$J" "Filter $p" "$B/$p"

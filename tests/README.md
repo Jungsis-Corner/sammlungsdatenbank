@@ -9,6 +9,7 @@ Entwicklungsmaterial: **gehört nicht auf den Server** (nicht per FileZilla hoch
 | `smoke.sh --geschuetzt <Basis-URL>` | interne Dateien (`schema.sql`, `config.php`, `migrations/` …) werden nicht ausgeliefert (auch live, braucht Apache) |
 | `db_checks.sql` | T3: nur lesende Datenbankprüfungen (verwaiste Verweise, 0 statt NULL, Geld, Kategorie-Pfade, Dubletten, Bilder, Struktur); auch in phpMyAdmin ausführbar |
 | `filter_check.sh` | T4: Trefferzahl in Liste, Export und unabhängiger SQL-Zählung für 23 feste Filter |
+| `sort_check.sh` | „Nächster“ in Detail und Bearbeiten sowie der Export folgen der Liste (14 Sortierungen, beide Richtungen); ebenso das Blättern im Einkauf mit Filtern |
 | `unit.sh` | PHPUnit-Unit-Tests (139) für `inc_format`, `inc_filter`, `inc_image`, `inc_security`, `inc_edit`, `inc_magazin`; ohne Datenbank und ohne Webserver, Einzelfälle statt ganzer Seiten (siehe unten) |
 | `../docs/abnahme.md` | T5/T6: manuelle Abnahme (Gerätematrix, Tastatur/VoiceOver, Lighthouse) |
 
@@ -35,11 +36,11 @@ Neue oder geänderte Funktion in diesen Dateien = Testfall dazu.
 3. Dump `docs/bestand/dump.sql` (Stand vor D3) einspielen, danach die Migrationen `2026-10-13_03` bis `2026-10-14_01` in dieser Reihenfolge (jede muss ihre Kontrollzeilen mit `OK` melden). Ein frischer Live-Dump ersetzt Dump plus Migrationen.
 4. **App-Kopie** ohne echte `config.php`: `git ls-files | grep -v '^docs/' | grep -v '^config.php$' | tar -cf - -T - | tar -xf - -C $T/www/sammlung`, dann eine Test-`config.php` (Datenbank `127.0.0.1`/root ohne Passwort/`d9t`, `ADMIN_PASSWORD_HASH` per `password_hash` für „geheim“, `APP_HOST`, `SESSION_COOKIE_SECURE` false, `LOGIN_HASH_SALT`, `ERROR_LOG_PATH`, `APP_TITLE`, `APP_TITLE_MUSEUM`, `APP_PWA_NAME`, `APP_PWA_SHORT_NAME`). In der **Kopie** `'Europe/Berlin'` per `sed` durch `'+02:00'` ersetzen.
 5. Server: `php -d mysqli.default_port=3399 -S 127.0.0.1:8124` im Ordner `$T/www`. Der PHP-Server ignoriert `.htaccess`, deshalb gibt es die Header- und Schutzprüfungen nur gegen Apache (live).
-6. Starten: `tests/smoke.sh`, `tests/filter_check.sh`, `mysql … d9t < tests/db_checks.sql`.
+6. Starten: `tests/smoke.sh`, `tests/filter_check.sh`, `tests/sort_check.sh`, `mysql … d9t < tests/db_checks.sql`.
 
 ## Erwartete Ergebnisse (Dump 13.10.2026 plus Migrationen)
 
-- `smoke.sh`: 0 Fehler. `filter_check.sh`: 0 Abweichungen. `db_checks.sql`: alle Zeilen `OK` oder `Info`.
+- `smoke.sh`: 0 Fehler. `filter_check.sh`: 0 Abweichungen. `sort_check.sh`: 0 Fehler. `db_checks.sql`: alle Zeilen `OK` oder `Info`.
 - Bekannte Altlast (nur `Info`): rund 1.000 Einträge mit Datum `0000-00-00` in `Einkaufsdatum` oder `Getestet am`. Die Seiten behandeln den Wert wie „leer“. Aufräumen in D12.
 - Die Filter-IDs in `filter_check.sh` (Hersteller 280, Standort 1, Box 8/9, Marke 32/36, Kategorie 57) gelten für diesen Dump; bei einer anderen Datenbank anpassen.
 - Nach jeder Migration `db_checks.sql` vorher und nachher ausführen und die `Info`-Zahlen vergleichen (Einträge, Summen).
