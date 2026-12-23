@@ -8,6 +8,10 @@
 //   SESSION_COOKIE_SECURE  false nur für lokale Tests über http (Standard true)
 require_once __DIR__ . '/config.php';
 
+// Alle Seiten erwarten einfache Werte. Listen in der Adresse (?q[]=x) würden sonst einen Fehler 500 auslösen.
+$_GET  = array_filter($_GET, 'is_scalar');
+$_POST = array_filter($_POST, 'is_scalar');
+
 /** Startet die Session mit den App-Einstellungen und prüft das Idle-Timeout für Admins. */
 function boot_session(): void {
     $path   = '/sammlung/';   // App-Pfad
