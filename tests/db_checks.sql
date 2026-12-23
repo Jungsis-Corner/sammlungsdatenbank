@@ -32,9 +32,9 @@ UNION ALL SELECT 'Auswahlfelder mit 0 statt NULL', COUNT(*), '0', IF(COUNT(*)=0,
 UNION ALL SELECT 'Einkauf: Auswahlfelder mit 0', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Einkauf WHERE Kategorie=0 OR Verkaeufer=0
 
 -- Datumswerte
--- Bekannte Altlast: 0000-00-00 steht in alten Zeilen (Einkaufs-/Testdatum); die Seiten behandeln den Wert wie "leer". Nur zählen, erst in D12 aufräumen.
-UNION ALL SELECT 'Info: Sammlung mit Datum 0000-00-00 (Altlast, D12)', COUNT(*), '', 'Info' FROM Sammlung WHERE CAST(`Einkaufsdatum` AS CHAR)='0000-00-00' OR CAST(`Getestet am` AS CHAR)='0000-00-00'
-UNION ALL SELECT 'Info: Einkauf mit Datum 0000-00-00 (Altlast, D12)', COUNT(*), '', 'Info' FROM Einkauf WHERE CAST(`Bestelldatum` AS CHAR)='0000-00-00' OR CAST(`Lieferdatum` AS CHAR)='0000-00-00' OR CAST(`Kickstarter_Lieferdatum` AS CHAR)='0000-00-00'
+-- Kein Datum = NULL, nie 0000-00-00 (seit Migration 2026-12-23_01)
+UNION ALL SELECT 'Sammlung mit Datum 0000-00-00', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Sammlung WHERE CAST(`Einkaufsdatum` AS CHAR)='0000-00-00' OR CAST(`Getestet am` AS CHAR)='0000-00-00'
+UNION ALL SELECT 'Einkauf mit Datum 0000-00-00', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Einkauf WHERE CAST(`Bestelldatum` AS CHAR)='0000-00-00' OR CAST(`Lieferdatum` AS CHAR)='0000-00-00' OR CAST(`Kickstarter_Lieferdatum` AS CHAR)='0000-00-00'
 
 -- Geld: nie negativ
 UNION ALL SELECT 'Negative Geldbeträge', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Sammlung WHERE `Wert`<0 OR `Einkaufspreis`<0
@@ -45,7 +45,6 @@ UNION ALL SELECT 'Kategorie ohne Pfad', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLE
 UNION ALL SELECT 'Kategorie: Pfad endet nicht auf eigener ID', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Kategorie WHERE Pfad NOT LIKE CONCAT('%/', ID, '/')
 UNION ALL SELECT 'Kategorie: Pfad passt nicht zum Eltern-Pfad', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Kategorie k LEFT JOIN Kategorie p ON p.ID=k.ParentID WHERE k.ParentID IS NOT NULL AND k.Pfad <> CONCAT(p.Pfad, k.ID, '/')
 UNION ALL SELECT 'Kategorie: Wurzel mit falschem Pfad', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Kategorie WHERE ParentID IS NULL AND Pfad <> CONCAT('/', ID, '/')
-UNION ALL SELECT 'Kategorie: alte Spalte Spiele passt nicht zur Ebene', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM Kategorie WHERE (Ebene='spiele' AND IFNULL(Spiele,0)=0) OR (Ebene<>'spiele' AND IFNULL(Spiele,0)<>0)
 
 -- Lookup-Namen eindeutig (ohne Groß-/Kleinschreibung), leere Namen
 UNION ALL SELECT 'Hersteller: doppelte Namen', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM (SELECT LOWER(Hersteller) n FROM Hersteller GROUP BY n HAVING COUNT(*)>1) t
@@ -60,6 +59,7 @@ UNION ALL SELECT 'Bilder mit Rückwärtsstrich oder ../ im Pfad', COUNT(*), '0',
 -- Strukturelles
 UNION ALL SELECT 'Tabellen mit anderer Collation als utf8mb4_general_ci', COUNT(*), '0', IF(COUNT(*)=0,'OK','FEHLER') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_COLLATION <> 'utf8mb4_general_ci'
 UNION ALL SELECT 'Fremdschlüssel von Sammlung (erwartet 11)', COUNT(*), '11', IF(COUNT(*)=11,'OK','FEHLER') FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='Sammlung'
+UNION ALL SELECT 'Sicherungstabellen bak_* (nach Abnahme löschen)', COUNT(*), '0', IF(COUNT(*)=0,'OK','Info') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME LIKE 'bak\_%'
 UNION ALL SELECT 'Eingespielte Migrationen (Info)', COUNT(*), '', 'Info' FROM schema_migrations
 
 -- Zeitschriftenindex (ab Migration 2026-12-11_01; davor schlägt diese Datei an dieser Stelle fehl)

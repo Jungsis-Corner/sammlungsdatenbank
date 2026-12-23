@@ -88,9 +88,6 @@ if (!$is_guest) {
         'Getestet am' => $datum('Getestet am'), 'Getestet Status' => $feld('Getestet Status'),
         'Beschreibung' => $feld('Beschreibung'), 'Bild' => $feld('SammlungBild1'), 'Link zum Blog' => $feld('Link zum Blog'), 'Link zu YouTube' => $feld('Link zu YouTube'),
         'Erstellt am' => $zeit('Erstellt_am'), 'Geändert am' => $zeit('Geaendert_am'),
-        // Altspalten (in der App nicht mehr sichtbar, entfallen mit D12): unveränderter Inhalt als Sicherung
-        'Alt: Originalverpackung' => $feld('Originalverpackung'), 'Alt: Anleitung' => $feld('Anleitung'), 'Alt: Datenträger vorhanden' => $feld('Datenträger vorhanden'),
-        'Alt: Datenträgertest' => $feld('Datentraegertest'), 'Alt: Testdatum' => $feld('Testdatum'), 'Alt: Testergebnis' => $feld('Testergebnis'),
     ];
 }
 $spalten = $voll ? $spaltenAlles : $spaltenListe;

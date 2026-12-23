@@ -43,6 +43,5 @@ Neue oder geänderte Funktion in diesen Dateien = Testfall dazu.
 ## Erwartete Ergebnisse (Dump 13.10.2026 plus Migrationen)
 
 - `smoke.sh`: 0 Fehler. `filter_check.sh`: 0 Abweichungen. `sort_check.sh`: 0 Fehler. `db_checks.sql`: alle Zeilen `OK` oder `Info`.
-- Bekannte Altlast (nur `Info`): rund 1.000 Einträge mit Datum `0000-00-00` in `Einkaufsdatum` oder `Getestet am`. Die Seiten behandeln den Wert wie „leer“. Aufräumen in D12.
 - Die Filter-IDs in `filter_check.sh` (Hersteller 280, Standort 1, Box 8/9, Marke 32/36, Kategorie 57) gelten für diesen Dump; bei einer anderen Datenbank anpassen.
 - Nach jeder Migration `db_checks.sql` vorher und nachher ausführen und die `Info`-Zahlen vergleichen (Einträge, Summen).

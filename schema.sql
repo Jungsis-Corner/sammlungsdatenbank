@@ -94,7 +94,6 @@ ALTER TABLE `Hersteller`
 CREATE TABLE `Kategorie` (
   `Kategorie` varchar(190) COLLATE utf8mb4_general_ci NOT NULL,
   `ID` int NOT NULL,
-  `Spiele` int DEFAULT NULL,
   `ParentID` int DEFAULT NULL,
   `Ebene` enum('marke','plattform','spiele','anwendungen','sonstiges') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'plattform',
   `Pfad` varchar(190) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '/'
@@ -181,19 +180,13 @@ CREATE TABLE `Sammlung` (
   `Original/Homebrew` text COLLATE utf8mb4_general_ci,
   `Jahr` smallint unsigned DEFAULT NULL,
   `Zustand` int DEFAULT NULL,
-  `Originalverpackung` int DEFAULT NULL,
   `Verpackung Status` varchar(20) COLLATE utf8mb4_general_ci DEFAULT '',
   `Verpackung` int DEFAULT NULL,
-  `Anleitung` int DEFAULT NULL,
   `Anleitung Status` varchar(20) COLLATE utf8mb4_general_ci DEFAULT '',
   `Datentraeger` int DEFAULT NULL,
   `Sonstiges` int DEFAULT NULL,
-  `Datenträger vorhanden` varchar(1) COLLATE utf8mb4_general_ci DEFAULT '',
   `Datenträger Status` varchar(20) COLLATE utf8mb4_general_ci DEFAULT '',
   `Sonstiges Beschreibung` varchar(255) COLLATE utf8mb4_general_ci DEFAULT '',
-  `Datentraegertest` int DEFAULT NULL,
-  `Testdatum` text COLLATE utf8mb4_general_ci,
-  `Testergebnis` int DEFAULT NULL,
   `Standort` int DEFAULT NULL,
   `Zum Verkauf` tinyint(1) NOT NULL DEFAULT '0',
   `ISBN` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -394,6 +387,8 @@ INSERT INTO `schema_migrations` (`Dateiname`) VALUES
   ('2026-10-13_07_fremdschluessel.sql'),
   ('2026-10-13_08_kategorie_hierarchie.sql'),
   ('2026-10-14_01_bild_pfade.sql'),
-  ('2026-12-11_01_magazin_artikel.sql');
+  ('2026-12-11_01_magazin_artikel.sql'),
+  ('2026-12-23_01_datum_null.sql'),
+  ('2026-12-23_02_altlasten.sql');
 
 SET FOREIGN_KEY_CHECKS=1;

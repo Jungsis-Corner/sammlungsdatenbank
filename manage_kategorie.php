@@ -143,18 +143,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         kat_redirect($self, $search, $id);
     }
 
-    $spiele   = ($ebene === 'spiele') ? 1 : 0;   // alte Spalte Spiele synchron halten
     $parentDb = $parent > 0 ? $parent : null;
     try {
         $conn->begin_transaction();
         if ($id) {
-            $stmt = $conn->prepare("UPDATE `Kategorie` SET `Kategorie` = ?, `ParentID` = ?, `Ebene` = ?, `Spiele` = ? WHERE `ID` = ?");
-            $stmt->bind_param('sisii', $name, $parentDb, $ebene, $spiele, $id);
+            $stmt = $conn->prepare("UPDATE `Kategorie` SET `Kategorie` = ?, `ParentID` = ?, `Ebene` = ? WHERE `ID` = ?");
+            $stmt->bind_param('sisi', $name, $parentDb, $ebene, $id);
             $stmt->execute();
             $neuId = $id;
         } else {
-            $stmt = $conn->prepare("INSERT INTO `Kategorie` (`Kategorie`, `ParentID`, `Ebene`, `Spiele`) VALUES (?, ?, ?, ?)");
-            $stmt->bind_param('sisi', $name, $parentDb, $ebene, $spiele);
+            $stmt = $conn->prepare("INSERT INTO `Kategorie` (`Kategorie`, `ParentID`, `Ebene`) VALUES (?, ?, ?)");
+            $stmt->bind_param('sis', $name, $parentDb, $ebene);
             $stmt->execute();
             $neuId = (int)$conn->insert_id;
         }
