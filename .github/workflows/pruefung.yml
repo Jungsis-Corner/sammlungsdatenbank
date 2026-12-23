@@ -1,0 +1,32 @@
+# Automatische Prüfung bei jedem Push und Pull Request: Syntax aller PHP- und JS-Dateien und die Unit-Tests.
+# Ohne Zugangsdaten und ohne Datenbank; smoke.sh, filter_check.sh und sort_check.sh laufen weiter nur lokal.
+name: Prüfung
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pruefung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Fremde Aktionen sind auf einen festen Stand (Commit) gelegt
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, mysqli, gd, curl, dom, xmlwriter
+          coverage: none
+      - name: PHP-Syntax
+        run: git ls-files -z '*.php' | xargs -0 -n1 -P4 php -l
+      - name: JS-Syntax
+        run: git ls-files -z '*.js' | xargs -0 -n1 node --check
+      - name: Unit-Tests
+        run: |
+          mkdir -p tests/tools
+          curl -fsSL -o tests/tools/phpunit.phar https://phar.phpunit.de/phpunit-12.5.43.phar
+          echo "55350db3736f8d42170d9f7989ccd8b8e19ab4ba6be96e8c1c9cbcad430cb6d5  tests/tools/phpunit.phar" | sha256sum -c -
+          bash tests/unit.sh
