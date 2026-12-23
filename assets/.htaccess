@@ -5,3 +5,10 @@
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/javascript
 </IfModule>
+
+# Alle Seiten binden CSS und JS mit ?v=N ein: eine Änderung ist eine neue Adresse, die alte darf ein Jahr im Browser bleiben.
+<IfModule mod_expires.c>
+  ExpiresByType text/css                 "access plus 1 year"
+  ExpiresByType text/javascript          "access plus 1 year"
+  ExpiresByType application/javascript   "access plus 1 year"
+</IfModule>
