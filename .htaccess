@@ -25,7 +25,6 @@ DirectoryIndex index.php
 # Versteckte Dateien (+ sensible Dateitypen) sperren
 # .sql/.md (Schema, Migrationen, README, CLAUDE.md), Backups und Vorlagen sind nie öffentlich.
 # .xls/.xlsx/.csv/.py, Artikelindex*.html und die Testskripte liegen nur lokal; gesperrt, falls sie versehentlich hochgeladen werden.
-# .json bleibt frei (museum/manifest.json).
 <FilesMatch "(^\.|\.(ini|log|sh|sql|md|bak|dist|orig|old|swp|flag|xls|xlsx|csv|py|phar)$|~$|Zone\.Identifier$|^Artikelindex.*\.html$|^composer\.|package\.json$|yarn\.lock$|^config\.php$|phpinfo\.php$|^(wp-config|debug_session|token_test|logtest|mini-finder)\.php$|^readme\.txt$)">
   Require all denied
 </FilesMatch>
@@ -62,8 +61,8 @@ RedirectMatch 404 ^/sammlung/(vendor|node_modules|bin|backup|backups|dump|export
   Header always set Strict-Transport-Security "max-age=31536000"
 
   # CSP (S9): ohne unsafe-inline, alle Seiten kommen ohne Inline-Stile und -Skripte aus.
-  # unpkg.com nur für den Barcode-Fallback (ZXing, mit Prüfsumme in edit.js). Bilder dürfen von https-Adressen kommen.
-  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self' https://unpkg.com; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';"
+  # Auch der Barcode-Fallback (ZXing) liegt in assets/. Bilder dürfen von https-Adressen kommen.
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';"
 </IfModule>
 
 # ---- Kompression ----

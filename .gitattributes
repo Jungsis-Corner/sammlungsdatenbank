@@ -1,6 +1,9 @@
 # Zeilenenden vereinheitlichen (LF im Repo und im Arbeitsverzeichnis)
 * text=auto eol=lf
 
+# Fremde Bibliothek unverändert lassen (Prüfsumme) und nicht als Text vergleichen
+assets/zxing-*.min.js -text -diff
+
 # Binärdateien nie konvertieren
 *.png  binary
 *.jpg  binary

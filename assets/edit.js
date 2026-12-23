@@ -161,9 +161,7 @@
     return new Promise((resolve, reject) => {
       if (window.ZXing) { resolve(); return; }
       const s = document.createElement('script');
-      s.src     = 'https://unpkg.com/@zxing/library@0.19.2/umd/index.min.js';
-      s.integrity = 'sha384-WosUcbEbThYunwwHxS01n91Dq055sAwsWD4B01T7ReKrmGBNa/XDw5yyI0QR85IA';   // Prüfsumme der Datei (CSP erlaubt nur unpkg.com)
-      s.crossOrigin = 'anonymous';
+      s.src     = '/sammlung/assets/zxing-0.19.2.min.js?v=1';   // @zxing/library 0.19.2 (Apache-Lizenz, zxing-LICENSE.txt), unverändert
       s.onload  = resolve;
       s.onerror = () => reject(new Error('ZXing konnte nicht geladen werden.'));
       document.head.appendChild(s);
