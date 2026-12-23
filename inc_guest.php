@@ -46,11 +46,17 @@ function guest_export_max_rows(): int {
         ? (int)GUEST_EXPORT_MAX_ROWS : 200;
 }
 
+/** Gibt sich der Aufrufer als Suchmaschine, Vorschau-Dienst oder Skript zu erkennen? Nur für den Besucherzähler, kein Schutz. */
+function is_bot(string $userAgent): bool {
+    return trim($userAgent) === '' || preg_match('/(?<!cu)bot\b|bot[\/;_-]|crawl|spider|slurp|facebookexternalhit|preview|curl\/|wget|python-|headless/i', $userAgent) === 1;
+}
+
 /**
  * Gast-Login protokollieren (Statistik-Seite). Darf den Login nie blockieren,
- * daher robust und still.
+ * daher robust und still. Suchmaschinen und andere Bots werden nicht gezählt.
  */
 function log_guest_login(string $quelle): void {
+    if (is_bot((string)($_SERVER['HTTP_USER_AGENT'] ?? ''))) return;
     try {
         $conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
         if (!$conn || $conn->connect_errno) return;
