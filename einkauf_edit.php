@@ -342,9 +342,9 @@ if ($selV > 0) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – Sammlung</title>
-  <script src="/sammlung/assets/theme-toggle.js?v=6"></script>
+  <script src="/sammlung/assets/theme-toggle.js?v=7"></script>
   <script src="/sammlung/assets/typeahead.js?v=4" defer></script>
-  <script src="/sammlung/assets/edit.js?v=5" defer></script>
+  <script src="/sammlung/assets/edit.js?v=6" defer></script>
   <link rel="stylesheet" href="/sammlung/assets/nav.css?v=5">
   <link rel="stylesheet" href="/sammlung/assets/edit.css?v=7">
   <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">

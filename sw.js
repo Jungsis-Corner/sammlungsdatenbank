@@ -1,4 +1,4 @@
-const CACHE_NAME = "sammlung-pwa-v14";
+const CACHE_NAME = "sammlung-pwa-v15";
 // Miniaturen (thumb.php) und lokale Bilder (medien/): eigener Cache mit Obergrenze, bleibt bei Updates bestehen
 const IMG_CACHE = "sammlung-img-v1";
 const IMG_CACHE_MAX = 200;
@@ -12,10 +12,7 @@ const STATIC_ASSETS = [
   // Dateien der Offlineseite (genau diese URLs mit Version, sonst findet der Cache sie nicht)
   "/sammlung/assets/seite.css?v=2",
   "/sammlung/assets/base.css?v=5",
-  "/sammlung/assets/theme-toggle.js?v=6"
-  // Hier deine echten Assets ergänzen, z.B.:
-  // "/sammlung/assets/style.css",
-  // "/sammlung/assets/app.js"
+  "/sammlung/assets/theme-toggle.js?v=7"
 ];
 
 self.addEventListener("install", (event) => {

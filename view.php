@@ -283,7 +283,7 @@ $hatBild = (bool)image_parse($bild);
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title><?= $e($pageTitle) ?></title>
-<script src="/sammlung/assets/theme-toggle.js?v=6"></script>
+<script src="/sammlung/assets/theme-toggle.js?v=7"></script>
 <link rel="stylesheet" href="/sammlung/assets/nav.css?v=5">
 <link rel="stylesheet" href="/sammlung/assets/detail.css?v=4">
 <link rel="stylesheet" href="/sammlung/assets/base.css?v=5">
