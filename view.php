@@ -29,7 +29,7 @@ $conn->set_charset('utf8mb4');
 // ---- GET-Parameter (ALLE, wie index.php) ----
 $id             = intval($_GET['id']        ?? 0);
 $page           = max(1, intval($_GET['page'] ?? 1));
-$sort           = $_GET['sort']             ?? 'Bezeichnung';
+$sort           = sammlung_sort($_GET['sort'] ?? 'Bezeichnung');
 $dir            = strtolower($_GET['dir']   ?? 'asc'); if (!in_array($dir, ['asc','desc'], true)) $dir = 'asc';
 $filter         = $_GET['filter']           ?? '';
 $kat             = intval($_GET['kat'] ?? 0);              // Kategorie-Knoten
@@ -49,25 +49,8 @@ if ($einkaufsdatum_filter !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $einkau
 }
 $backUrl        = safe_back_url($_GET['back'] ?? null, '');  // nur relative App-Ziele
 
-// ---- Sortierung wie index.php ----
-$sort_map = [
-  'Bezeichnung'         => 'S.Bezeichnung',
-  'Kategorie'           => 'K.Kategorie',
-  'Jahr'                => 'S.Jahr',
-  '`Original/Homebrew`' => 'S.`Original/Homebrew`',
-  'Material'            => 'M.Material',
-  'Zustand'             => 'Z.Zustand',
-  'Verpackung'          => 'VP.Verpackung',
-  'Standort'            => 'ST.Standort',
-  'Box'                 => box_sort_sql('BX'),
-  'Einkaufsdatum'       => 'S.Einkaufsdatum',
-  'Link zu YouTube' => 'S.`Link zu YouTube`',
-  'Getestet am'         => 'S.`Getestet am`',
-  'Getestet Status'     => 'S.`Getestet Status`',
-];
-$order_by_core = ($sort_map[$sort] ?? 'S.Bezeichnung') . ' ' . strtoupper($dir);
-if ($sort === 'Einkaufsdatum' || $sort === 'Getestet am') $order_by_core = "S.`$sort` IS NULL, " . $order_by_core;
-$order_by = $order_by_core . ', S.Bezeichnung ASC, S.ID ASC';   // ID als letzter Schlüssel: gleiche Titel bleiben in fester Reihenfolge (Liste, Detail, Bearbeiten, Export)
+// ---- Sortierung wie index.php (gemeinsam in inc_filter.php) ----
+$order_by = sammlung_order_by($sort, $dir, ['s' => 'S', 'k' => 'K', 'm' => 'M', 'z' => 'Z', 'vp' => 'VP', 'st' => 'ST', 'bx' => 'BX']);
 
 // ---- WHERE nach aktiven Filtern (EXAKT wie index.php) ----
 // Filter wie index.php (gemeinsam in inc_filter.php, mit Prepared Statements)

@@ -79,47 +79,13 @@ if ($einkaufsdatumFilter !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $einkauf
 }
 
 // Sortierspalte + Richtung
-$sort = $_GET['sort'] ?? 'Bezeichnung';
+$sort = sammlung_sort($_GET['sort'] ?? 'Bezeichnung');
 $dir  = strtolower($_GET['dir'] ?? 'asc');
 if (!in_array($dir, ['asc','desc'], true)) {
     $dir = 'asc';
 }
 
-// Erlaubte Sort-Felder (sichtbare Keys)
-$validSorts = [
-  'Bezeichnung','Kategorie','Jahr','`Original/Homebrew`',
-  'Material','Zustand','Verpackung','Standort','Box','Einkaufsdatum',
-  'Wert',
-  'Link zu YouTube' // <- NEU
-];
-if (!in_array($sort, $validSorts, true)) {
-    $sort = 'Bezeichnung';
-}
-
-// Mapping für ORDER BY auf echte Spalten inkl. Joins
-$sort_map = [
-  'Bezeichnung'         => 'Sammlung.Bezeichnung',
-  'Kategorie'           => 'Kategorie.Kategorie',
-  'Jahr'                => 'Sammlung.Jahr',
-  '`Original/Homebrew`' => 'Sammlung.`Original/Homebrew`',
-  'Material'            => 'Material.Material',
-  'Zustand'             => 'Zustand.Zustand',
-  'Verpackung'          => 'Verpackung.Verpackung',
-  'Standort'            => 'Standort.Standort',
-  'Box'                 => box_sort_sql('Box'),
-  'Einkaufsdatum'       => 'Sammlung.Einkaufsdatum',
-  'Wert'                => 'Sammlung.Wert',
-  'Link zu YouTube'     => 'Sammlung.`Link zu YouTube`' // <- NEU
-];
-
-
-// $order_by bauen (Datum: NULLs ans Ende)
-$order_by_core = $sort_map[$sort] . ' ' . strtoupper($dir);
-if ($sort === 'Einkaufsdatum') {
-    $order_by_core = 'Sammlung.Einkaufsdatum IS NULL, ' . $order_by_core;
-}
-// stabile Zweitsortierung
-$order_by = $order_by_core . ', Sammlung.Bezeichnung ASC, Sammlung.ID ASC';   // ID als letzter Schlüssel: gleiche Titel bleiben in fester Reihenfolge (Liste, Detail, Bearbeiten, Export)
+$order_by = sammlung_order_by($sort, $dir);   // gemeinsam in inc_filter.php
 
 // Basis-Params für Links (ohne page)
 $params = ['sort' => $sort, 'dir' => $dir];

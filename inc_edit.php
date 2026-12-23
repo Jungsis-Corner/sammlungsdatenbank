@@ -322,41 +322,11 @@ function edit_load_record(mysqli $conn, int $id, array $get): ?array {
 
 /**
  * Vorheriger, nächster, erster und letzter Eintrag der gefilterten, sortierten Liste (IDs oder null).
- * $f = Filterwerte für sammlung_filter_where(); Sortierung wie in index.php (stabil: Titel, dann ID).
+ * $f = Filterwerte für sammlung_filter_where(); Sortierung über sammlung_order_by() wie in index.php.
  * @return array{prev:?int,next:?int,first:?int,last:?int}
  */
 function edit_neighbors(mysqli $conn, int $id, array $f, string $sort, string $dir): array {
-    // Mapping für ORDER BY — analog index.php
-    $sort_map = [
-      'Bezeichnung'         => 'S.Bezeichnung',
-      'Jahr'                => 'S.Jahr',
-      'Kategorie'           => 'K.Kategorie',
-      'Original/Homebrew'   => 'S.`Original/Homebrew`',
-      'Material'            => 'M.Material',
-      'Zustand'             => 'Z.Zustand',
-      'Verpackung'          => 'VP.Verpackung',
-      'Anzahl'              => 'S.Anzahl',
-      'Standort'            => 'S.Standort',
-      'Box'                 => box_sort_sql('BX'),
-      'Einkaufsdatum'       => 'S.Einkaufsdatum',
-      'Wert'                => 'S.Wert',
-      'Link zu YouTube'     => 'S.`Link zu YouTube`',
-    ];
-    $base = $sort_map[$sort] ?? 'S.Bezeichnung';
-    $order_by_core = $base . ' ' . strtoupper($dir);
-
-    // Sonderfälle wie in index.php:
-    if ($sort === 'Einkaufsdatum') {
-        // NULL ans Ende
-        $order_by_core = 'S.Einkaufsdatum IS NULL, ' . $order_by_core;
-    }
-    if ($sort === 'Wert') {
-        // numerische Sortierung + NULL ans Ende
-        $order_by_core = 'S.Wert IS NULL, S.Wert ' . strtoupper($dir);
-    }
-
-    // stabile Zweitsortierung; ID als letzter Schlüssel: gleiche Titel bleiben in fester Reihenfolge (Liste, Detail, Bearbeiten, Export)
-    $order_by = $order_by_core . ', S.Bezeichnung ASC, S.ID ASC';
+    $order_by = sammlung_order_by($sort, $dir, ['s' => 'S', 'k' => 'K', 'm' => 'M', 'z' => 'Z', 'vp' => 'VP', 'st' => 'ST', 'bx' => 'BX']);
 
     // WHERE-Klausel (gemeinsam in inc_filter.php, mit Prepared Statements)
     $flt = sammlung_filter_where($f, ['s' => 'S', 'k' => 'K', 'm' => 'M']);

@@ -273,4 +273,26 @@ final class FilterTest extends TestCase
         $this->assertSame('', $k['s1']['wahl']);
         $this->assertSame([], $k['pfad']);
     }
+
+    public function testOrderBy(): void
+    {
+        $this->assertSame('Sammlung.`Wert` DESC, Sammlung.Bezeichnung ASC, Sammlung.ID ASC', sammlung_order_by('Wert', 'desc'));
+        $this->assertSame('Sammlung.`Einkaufsdatum` IS NULL, Sammlung.`Einkaufsdatum` ASC, Sammlung.Bezeichnung ASC, Sammlung.ID ASC', sammlung_order_by('Einkaufsdatum', 'asc'));
+        $a = ['s' => 'S', 'k' => 'K', 'm' => 'M', 'z' => 'Z', 'vp' => 'VP', 'st' => 'ST', 'bx' => 'BX'];
+        $this->assertStringStartsWith('ST.Standort ASC, S.', sammlung_order_by('Standort', 'asc', $a));
+        foreach (SAMMLUNG_SORTS as $sort) {
+            $this->assertStringNotContainsString('Sammlung.', sammlung_order_by($sort, 'asc', $a), $sort);
+        }
+    }
+
+    public function testOrderByOriginalHomebrewInBeidenSchreibweisen(): void
+    {
+        $this->assertStringStartsWith('Sammlung.`Original/Homebrew` ASC', sammlung_order_by('Original/Homebrew', 'asc'));
+        $this->assertSame(sammlung_order_by('`Original/Homebrew`', 'asc'), sammlung_order_by('Original/Homebrew', 'asc'));
+    }
+
+    public function testOrderByUnbekannteWerte(): void
+    {
+        $this->assertSame(sammlung_order_by('Bezeichnung', 'asc'), sammlung_order_by('ID; DROP TABLE x', 'asc; x'));
+    }
 }

@@ -37,7 +37,7 @@ if ($conn->connect_errno) {
 // GET-Parameter
 $id             = intval($_GET['id']        ?? 0);
 $page           = intval($_GET['page']      ?? 1);
-$sort           = $_GET['sort']             ?? 'Bezeichnung';
+$sort           = sammlung_sort($_GET['sort'] ?? 'Bezeichnung');
 $dir            = strtolower($_GET['dir']   ?? 'asc');          // NEU: Richtung übernehmen
 if (!in_array($dir, ['asc','desc'], true)) { $dir = 'asc'; }
 

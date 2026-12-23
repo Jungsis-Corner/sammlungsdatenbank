@@ -106,6 +106,38 @@ function box_sort_sql(string $alias): string {
     return "CASE WHEN $alias.`Box` IS NULL THEN NULL WHEN $alias.`Box` REGEXP '^Box [0-9]+\$' THEN CAST(SUBSTRING($alias.`Box`, 5) AS UNSIGNED) ELSE 999999999 END";
 }
 
+/** Sortierungen der Sammlungsliste (Werte von ?sort=). */
+const SAMMLUNG_SORTS = ['Bezeichnung', 'Kategorie', 'Jahr', '`Original/Homebrew`', 'Material', 'Zustand', 'Verpackung', 'Standort', 'Box',
+    'Einkaufsdatum', 'Wert', 'Link zu YouTube', 'Getestet am', 'Getestet Status'];
+
+/** Gültige Sortierung oder 'Bezeichnung'. */
+function sammlung_sort(string $sort): string {
+    if ($sort === 'Original/Homebrew') $sort = '`Original/Homebrew`';   // beide Schreibweisen kommen in Links vor
+    return in_array($sort, SAMMLUNG_SORTS, true) ? $sort : 'Bezeichnung';
+}
+
+/**
+ * ORDER BY der Sammlungsliste (ohne das Schlüsselwort), gemeinsam für Liste, Detail, Bearbeiten und Export,
+ * damit „Nächster“ immer der nächste Eintrag der Liste ist. Unbekannte Sortierung = Bezeichnung, unbekannte Richtung = aufsteigend.
+ * $alias wie bei sammlung_filter_where(), zusätzlich z = Zustand, vp = Verpackung, st = Standort, bx = Box (alle müssen gejoint sein).
+ */
+function sammlung_order_by(string $sort, string $dir, array $alias = ['s' => 'Sammlung', 'k' => 'Kategorie', 'm' => 'Material', 'z' => 'Zustand', 'vp' => 'Verpackung', 'st' => 'Standort', 'bx' => 'Box']): string {
+    $s = $alias['s'];
+    $sort = sammlung_sort($sort);
+    $spalte = match ($sort) {
+        'Kategorie'  => $alias['k'] . '.Kategorie',
+        'Material'   => $alias['m'] . '.Material',
+        'Zustand'    => $alias['z'] . '.Zustand',
+        'Verpackung' => $alias['vp'] . '.Verpackung',
+        'Standort'   => $alias['st'] . '.Standort',
+        'Box'        => box_sort_sql($alias['bx']),
+        default      => "$s.`" . trim($sort, '`') . '`',
+    };
+    $core = $spalte . (strtolower($dir) === 'desc' ? ' DESC' : ' ASC');
+    if ($sort === 'Einkaufsdatum' || $sort === 'Getestet am') $core = "$spalte IS NULL, $core";   // ohne Datum ans Ende
+    return "$core, $s.Bezeichnung ASC, $s.ID ASC";   // ID als letzter Schlüssel: gleiche Titel bleiben in fester Reihenfolge
+}
+
 /**
  * Kategorie-Baum als flache Liste in Anzeigereihenfolge (Kinder je Ebene alphabetisch).
  * @return array<int,array{id:int,name:string,depth:int,parent:?int,ebene:string,kinder:int}>

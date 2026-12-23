@@ -40,39 +40,11 @@ if ($einkaufsdatumFilter !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $einkauf
     $einkaufsdatumFilter = '';
 }
 
-$sort = $_GET['sort'] ?? 'Bezeichnung';
+$sort = sammlung_sort($_GET['sort'] ?? 'Bezeichnung');
 $dir  = strtolower($_GET['dir'] ?? 'asc');
 if (!in_array($dir, ['asc','desc'], true)) $dir = 'asc';
 
-$validSorts = [
-  'Bezeichnung','Kategorie','Jahr','`Original/Homebrew`',
-  'Material','Zustand','Verpackung','Standort','Box','Einkaufsdatum','Wert',
-  'Getestet am','Getestet Status'
-];
-if (!in_array($sort, $validSorts, true)) $sort = 'Bezeichnung';
-
-$sort_map = [
-  'Bezeichnung'         => 'Sammlung.Bezeichnung',
-  'Kategorie'           => 'Kategorie.Kategorie',
-  'Jahr'                => 'Sammlung.Jahr',
-  '`Original/Homebrew`' => 'Sammlung.`Original/Homebrew`',
-  'Material'            => 'Material.Material',
-  'Zustand'             => 'Zustand.Zustand',
-  'Verpackung'          => 'Verpackung.Verpackung',
-  'Standort'            => 'Standort.Standort',
-  'Box'                 => box_sort_sql('Box'),
-  'Einkaufsdatum'       => 'Sammlung.Einkaufsdatum',
-  'Wert'                => 'Sammlung.Wert',
-  'Getestet am'         => 'Sammlung.`Getestet am`',
-  'Getestet Status'     => 'Sammlung.`Getestet Status`'
-];
-
-$order_by_core = $sort_map[$sort] . ' ' . strtoupper($dir);
-if ($sort === 'Einkaufsdatum' || $sort === 'Getestet am') {
-    // NULL-Daten ans Ende
-    $order_by_core = "Sammlung.`$sort` IS NULL, " . $order_by_core;
-}
-$order_by = $order_by_core . ', Sammlung.Bezeichnung ASC, Sammlung.ID ASC';   // ID als letzter Schlüssel: gleiche Titel bleiben in fester Reihenfolge (Liste, Detail, Bearbeiten, Export)
+$order_by = sammlung_order_by($sort, $dir);   // gemeinsam in inc_filter.php
 
 // ---------- WHERE wie index.php (gemeinsam in inc_filter.php, mit Prepared Statements) ----------
 $flt = sammlung_filter_where([
