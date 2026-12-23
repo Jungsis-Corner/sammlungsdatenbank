@@ -8,6 +8,7 @@ require_once __DIR__ . '/require_login.php';
 require_once __DIR__ . '/inc_security.php';
 require_once __DIR__ . '/inc_format.php';
 require_once __DIR__ . '/inc_admin_ui.php';
+require_once __DIR__ . '/inc_einkauf.php';
 if (!is_admin()) { error_page(403, 'Kein Zugriff', 'Dieser Bereich ist nur für Administratoren.'); }
 
 require_once __DIR__ . '/config.php';
@@ -102,110 +103,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'toggl
 }
 
 /* =================== Filter / Sort =================== */
-$q            = trim((string)($_GET['q'] ?? ''));
-$status       = (string)($_GET['status'] ?? 'all');
-$kategorie    = (int)($_GET['kategorie'] ?? 0);
-$verkaeufer   = (int)($_GET['verkaeufer'] ?? 0);
-$kickstarter  = (string)($_GET['kickstarter'] ?? 'all'); // all | ja | nein
-$db_status    = (string)($_GET['db_status'] ?? 'all'); // all | offen | erfasst
-
-$jahr  = (int)($_GET['jahr'] ?? 0);
-$monat = (int)($_GET['monat'] ?? 0);
-
-// Lieferdatum robust als Datum interpretieren
-$lieferDateSql = "
-  CASE
-    WHEN E.Lieferdatum REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN DATE(E.Lieferdatum)
-    WHEN E.Lieferdatum REGEXP '^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$' THEN STR_TO_DATE(E.Lieferdatum,'%d.%m.%Y')
-    ELSE NULL
-  END
-";
-
-// Kickstarter-Lieferdatum robust als Datum interpretieren
-$kickLieferDateSql = "
-  CASE
-    WHEN E.Kickstarter_Lieferdatum REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN DATE(E.Kickstarter_Lieferdatum)
-    WHEN E.Kickstarter_Lieferdatum REGEXP '^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$' THEN STR_TO_DATE(E.Kickstarter_Lieferdatum,'%d.%m.%Y')
-    ELSE NULL
-  END
-";
-
-$sort = (string)($_GET['sort'] ?? 'Lieferdatum');
-$dir  = strtolower((string)($_GET['dir'] ?? 'asc'));
-if (!in_array($dir, ['asc','desc'], true)) $dir = 'desc';
-
-$sort_map = [
-  'ID'                       => 'E.ID',
-  'Bestelldatum'             => 'E.Bestelldatum',
-  'Lieferdatum'              => "($lieferDateSql)",
-  'Kickstarter_Lieferdatum'  => "($kickLieferDateSql)",
-  'Bezeichnung'              => 'E.Bezeichnung',
-  'Kategorie'                => 'K.Kategorie',
-  'Verkaeufer'               => 'V.`Verkäufer`',
-  'Preis'                    => 'E.Preis',
-  'Menge'                    => 'E.Menge',
-  'Kickstarter'              => 'E.Kickstarter',
-];
-
-$order = ($sort_map[$sort] ?? "($lieferDateSql)") . ' ' . strtoupper($dir) . ', E.ID DESC';
-
-// WHERE
-$where = [];
-$args  = [];
-$types = '';
-
-if ($q !== '') {
-  $where[] = "E.Bezeichnung LIKE ?";
-  $args[]  = "%$q%";
-  $types  .= 's';
-}
-
-if ($status === 'offen') {
-  $where[] = "(E.Lieferdatum IS NULL OR E.Lieferdatum = '0000-00-00')";
-} elseif ($status === 'geliefert') {
-  $where[] = "(E.Lieferdatum IS NOT NULL AND E.Lieferdatum <> '0000-00-00')";
-}
-
-if ($kategorie > 0) {
-  $where[] = "E.Kategorie = ?";
-  $args[]  = $kategorie;
-  $types  .= 'i';
-}
-if ($verkaeufer > 0) {
-  $where[] = "E.Verkaeufer = ?";
-  $args[]  = $verkaeufer;
-  $types  .= 'i';
-}
-
-if ($kickstarter === 'ja') {
-  $where[] = "E.Kickstarter = 1";
-} elseif ($kickstarter === 'nein') {
-  $where[] = "(E.Kickstarter = 0 OR E.Kickstarter IS NULL)";
-}
-
-if ($db_status === 'offen') {
-  $where[] = "(E.DB_Eintrag_erstellt = 0 OR E.DB_Eintrag_erstellt IS NULL)";
-} elseif ($db_status === 'erfasst') {
-  $where[] = "E.DB_Eintrag_erstellt = 1";
-}
-
-// Datumsbereich für Lieferdatum
-if ($jahr > 0) {
-  if ($monat < 1 || $monat > 12) {
-    $start = sprintf('%04d-01-01', $jahr);
-    $end = (new DateTime($start))->modify('+1 year')->format('Y-m-d');
-  } else {
-    $start = sprintf('%04d-%02d-01', $jahr, $monat);
-    $end = (new DateTime($start))->modify('+1 month')->format('Y-m-d');
-  }
-
-  $where[] = "($lieferDateSql IS NOT NULL AND $lieferDateSql >= ? AND $lieferDateSql < ?)";
-  $args[]  = $start;
-  $args[]  = $end;
-  $types  .= 'ss';
-}
-
-$where_sql = $where ? ('WHERE '.implode(' AND ', $where)) : '';
+// gemeinsam mit dem Blättern in einkauf_edit.php (inc_einkauf.php)
+['q' => $q, 'status' => $status, 'kategorie' => $kategorie, 'verkaeufer' => $verkaeufer, 'kickstarter' => $kickstarter, 'db_status' => $db_status,
+ 'jahr' => $jahr, 'monat' => $monat, 'sort' => $sort, 'dir' => $dir, 'where' => $where_sql, 'types' => $types, 'args' => $args, 'order' => $order] = einkauf_filter($_GET);
+$lieferDateSql = einkauf_datum_sql('Lieferdatum');
 
 /* =================== Dropdown Optionen =================== */
 function options_from_table(mysqli $conn, string $table, string $field, int $selected = 0): string {

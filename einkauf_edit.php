@@ -9,6 +9,7 @@ require_once __DIR__ . '/require_login.php';
 require_once __DIR__ . '/inc_security.php';
 require_once __DIR__ . '/inc_format.php';
 require_once __DIR__ . '/inc_filter.php';   // db_select()
+require_once __DIR__ . '/inc_einkauf.php';
 if (!is_admin()) { error_page(403, 'Kein Zugriff', 'Dieser Bereich ist nur für Administratoren.'); }
 
 require_once __DIR__ . '/config.php';
@@ -271,68 +272,7 @@ if ($id > 0) {
   $backQuery = [];
   if (!empty($backParts['query'])) parse_str($backParts['query'], $backQuery);
 
-  $q          = trim((string)($backQuery['q'] ?? ''));
-  $status     = (string)($backQuery['status'] ?? 'all');
-  $kategorie  = (int)($backQuery['kategorie'] ?? 0);
-  $verkaeufer = (int)($backQuery['verkaeufer'] ?? 0);
-  $jahr       = (int)($backQuery['jahr'] ?? 0);
-  $monat      = (int)($backQuery['monat'] ?? 0);
-
-  $sort = (string)($backQuery['sort'] ?? 'Lieferdatum');
-  $dir  = strtolower((string)($backQuery['dir'] ?? 'desc'));
-  if (!in_array($dir, ['asc','desc'], true)) $dir = 'desc';
-
-  $lieferDateSql = "
-    CASE
-      WHEN E.Lieferdatum REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN DATE(E.Lieferdatum)
-      WHEN E.Lieferdatum REGEXP '^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$' THEN STR_TO_DATE(E.Lieferdatum,'%d.%m.%Y')
-      ELSE NULL
-    END
-  ";
-
-  $sort_map = [
-    'ID'           => 'E.ID',
-    'Bestelldatum' => 'E.Bestelldatum',
-    'Lieferdatum'  => "($lieferDateSql)",
-    'Bezeichnung'  => 'E.Bezeichnung',
-    'Kategorie'    => 'K.Kategorie',
-    'Verkaeufer'   => 'V.`Verkäufer`',
-    'Preis'        => 'E.Preis',
-    'Menge'        => 'E.Menge',
-  ];
-  $order = ($sort_map[$sort] ?? "($lieferDateSql)") . ' ' . strtoupper($dir) . ', E.ID DESC';
-
-  $where = [];
-  $args  = [];
-  $types = '';
-
-  if ($q !== '') { $where[] = "E.Bezeichnung LIKE ?"; $args[] = "%$q%"; $types .= 's'; }
-
-  // Status wie einkauf.php (inkl. '0000-00-00'); kein Vergleich mit '': das ist bei DATE-Spalten Fehler 1525
-  if ($status === 'offen') {
-    $where[] = "(E.Lieferdatum IS NULL OR E.Lieferdatum = '0000-00-00')";
-  } elseif ($status === 'geliefert') {
-    $where[] = "(E.Lieferdatum IS NOT NULL AND E.Lieferdatum <> '0000-00-00')";
-  }
-
-  if ($kategorie > 0)  { $where[] = "E.Kategorie = ?";  $args[] = $kategorie;  $types .= 'i'; }
-  if ($verkaeufer > 0) { $where[] = "E.Verkaeufer = ?"; $args[] = $verkaeufer; $types .= 'i'; }
-
-  if ($jahr > 0) {
-    if ($monat < 1 || $monat > 12) {
-      $start = sprintf('%04d-01-01', $jahr);
-      $end   = (new DateTime($start))->modify('+1 year')->format('Y-m-d');
-    } else {
-      $start = sprintf('%04d-%02d-01', $jahr, $monat);
-      $end   = (new DateTime($start))->modify('+1 month')->format('Y-m-d');
-    }
-    $where[] = "($lieferDateSql IS NOT NULL AND $lieferDateSql >= ? AND $lieferDateSql < ?)";
-    $args[]  = $start;
-    $args[]  = $end;
-    $types  .= 'ss';
-  }
-
-  $where_sql = $where ? ('WHERE '.implode(' AND ', $where)) : '';
+  $ekf = einkauf_filter($backQuery);   // gleiche Filter und Sortierung wie die Liste
 
   // IDs im aktuellen Kontext holen
   $sqlIds = "
@@ -340,11 +280,11 @@ if ($id > 0) {
     FROM Einkauf E
     LEFT JOIN Kategorie   K ON E.Kategorie  = K.ID
     LEFT JOIN `Verkäufer` V ON E.Verkaeufer = V.ID
-    $where_sql
-    ORDER BY $order
+    {$ekf['where']}
+    ORDER BY {$ekf['order']}
   ";
   $st = $conn->prepare($sqlIds);
-  if ($types !== '') $st->bind_param($types, ...$args);
+  if ($ekf['types'] !== '') $st->bind_param($ekf['types'], ...$ekf['args']);
   $st->execute();
   $idRows = stmt_fetch_all_assoc($st);
   $ids = array_map(fn($r) => (int)$r['ID'], $idRows);
